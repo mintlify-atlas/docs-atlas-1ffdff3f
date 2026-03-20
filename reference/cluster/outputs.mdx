@@ -1,0 +1,98 @@
+---
+title: "Cluster Module Outputs"
+description: "Output values from the ECS cluster sub-module"
+---
+
+```hcl
+output "cluster_arn" {
+  value = module.ecs_cluster.arn
+}
+```
+
+## Cluster
+
+<ResponseField name="arn" type="string">
+  ARN that identifies the ECS cluster.
+</ResponseField>
+
+<ResponseField name="id" type="string">
+  ID that identifies the ECS cluster.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Name of the ECS cluster.
+</ResponseField>
+
+<ResponseField name="cluster_capacity_providers" type="map">
+  Map of cluster capacity providers and their attributes.
+</ResponseField>
+
+## Capacity Providers
+
+<ResponseField name="capacity_providers" type="map">
+  Map of autoscaling capacity providers created and their attributes.
+</ResponseField>
+
+## CloudWatch Logging
+
+<ResponseField name="cloudwatch_log_group_name" type="string">
+  Name of the CloudWatch log group.
+</ResponseField>
+
+<ResponseField name="cloudwatch_log_group_arn" type="string">
+  ARN of the CloudWatch log group.
+</ResponseField>
+
+## IAM — Infrastructure Role
+
+<ResponseField name="infrastructure_iam_role_arn" type="string">
+  ARN of the infrastructure IAM role.
+</ResponseField>
+
+<ResponseField name="infrastructure_iam_role_name" type="string">
+  Name of the infrastructure IAM role.
+</ResponseField>
+
+<ResponseField name="infrastructure_iam_role_unique_id" type="string">
+  Unique ID for the infrastructure IAM role.
+</ResponseField>
+
+## IAM — Task Execution Role
+
+<ResponseField name="task_exec_iam_role_arn" type="string">
+  ARN of the cluster-level task execution IAM role (when created).
+</ResponseField>
+
+<ResponseField name="task_exec_iam_role_name" type="string">
+  Name of the task execution IAM role.
+</ResponseField>
+
+<ResponseField name="task_exec_iam_role_unique_id" type="string">
+  Unique ID for the task execution IAM role.
+</ResponseField>
+
+## IAM — Node Role (Managed Instances)
+
+<ResponseField name="node_iam_instance_profile_arn" type="string">
+  ARN of the IAM instance profile for Managed Instances nodes.
+</ResponseField>
+
+<ResponseField name="node_iam_instance_profile_id" type="string">
+  ID of the IAM instance profile.
+</ResponseField>
+
+<ResponseField name="node_iam_instance_profile_unique" type="string">
+  Unique ID for the IAM instance profile.
+</ResponseField>
+
+<ResponseField name="node_iam_role_arn" type="string">
+  ARN of the node IAM role.
+</ResponseField>
+
+<ResponseField name="node_iam_role_name" type="string">
+  Name of the node IAM role.
+</ResponseField>
+
+<ResponseField name="node_iam_role_unique_id" type="string">
+  Unique ID for the node IAM role.
+</ResponseField>

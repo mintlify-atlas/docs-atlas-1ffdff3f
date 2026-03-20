@@ -1,0 +1,638 @@
+---
+title: "Service Module Inputs"
+description: "Complete input variable reference for the ECS service sub-module"
+---
+
+The service sub-module creates an ECS service with task definition, container definitions, IAM roles, security group, and optional autoscaling.
+
+```hcl
+module "ecs_service" {
+  source  = "terraform-aws-modules/ecs/aws//modules/service"
+  version = "~> 7.0"
+
+  name        = "my-service"
+  cluster_arn = module.ecs_cluster.arn
+
+  cpu    = 1024
+  memory = 2048
+
+  container_definitions = {
+    app = {
+      image = "nginx:latest"
+      portMappings = [{ containerPort = 80 }]
+    }
+  }
+
+  subnet_ids = ["subnet-abc123"]
+}
+```
+
+## Resource Creation Controls
+
+<ParamField path="create" type="bool">
+  Determines whether resources will be created (affects all resources). Default: `true`.
+</ParamField>
+
+<ParamField path="create_service" type="bool">
+  Determines whether the ECS service resource will be created. Set to `false` to create only the task definition. Default: `true`.
+</ParamField>
+
+<ParamField path="create_task_definition" type="bool">
+  Determines whether to create a task definition or use an existing one. Default: `true`.
+</ParamField>
+
+<ParamField path="create_iam_role" type="bool">
+  Determines whether the ECS service IAM role should be created (for load balancer management). Default: `true`.
+</ParamField>
+
+<ParamField path="create_task_exec_iam_role" type="bool">
+  Create a service-level task execution IAM role. Default: `true`.
+</ParamField>
+
+<ParamField path="create_task_exec_policy" type="bool">
+  Create the task execution IAM policy with ECR, CloudWatch, Secrets Manager, and SSM permissions. Default: `true`.
+</ParamField>
+
+<ParamField path="create_tasks_iam_role" type="bool">
+  Create the tasks runtime IAM role. Default: `true`.
+</ParamField>
+
+<ParamField path="create_security_group" type="bool">
+  Create a security group for the service. Default: `true`.
+</ParamField>
+
+<ParamField path="create_infrastructure_iam_role" type="bool">
+  Create the infrastructure IAM role. Default: `true`.
+</ParamField>
+
+## Service
+
+<ParamField path="name" type="string">
+  Name of the service (up to 255 letters, numbers, hyphens, and underscores). Default: `""`.
+</ParamField>
+
+<ParamField path="cluster_arn" type="string">
+  ARN of the ECS cluster where the service will be provisioned. Default: `""`.
+</ParamField>
+
+<ParamField path="launch_type" type="string">
+  Launch type for the service: `EC2`, `FARGATE`, or `EXTERNAL`. Default: `"FARGATE"`.
+</ParamField>
+
+<ParamField path="scheduling_strategy" type="string">
+  Scheduling strategy: `REPLICA` or `DAEMON`. Default: `null` (REPLICA).
+</ParamField>
+
+<ParamField path="desired_count" type="number">
+  Number of task instances to run. Note: this value is always ignored after initial creation — autoscaling manages the count. Default: `1`.
+</ParamField>
+
+<ParamField path="ignore_task_definition_changes" type="bool">
+  Whether changes to task definition, and load_balancer should be ignored. Set to `true` for CodeDeploy blue/green deployments.
+
+  <Warning>Changing this after service creation forces the service to be re-created.</Warning>
+
+  Default: `false`.
+</ParamField>
+
+<ParamField path="availability_zone_rebalancing" type="string">
+  Enable ECS automatic task rebalancing across AZs: `ENABLED` or `DISABLED`. Default: `null`.
+</ParamField>
+
+<ParamField path="enable_ecs_managed_tags" type="bool">
+  Enable Amazon ECS managed tags for tasks. Default: `true`.
+</ParamField>
+
+<ParamField path="enable_execute_command" type="bool">
+  Enable Amazon ECS Exec for interactive debugging. Default: `false`.
+</ParamField>
+
+<ParamField path="enable_fault_injection" type="bool">
+  Enable fault injection requests from task containers. Default: `null`.
+</ParamField>
+
+<ParamField path="force_new_deployment" type="bool">
+  Force a new task deployment. Default: `true`.
+</ParamField>
+
+<ParamField path="force_delete" type="bool">
+  Delete service even if not scaled to zero (REPLICA strategy only). Default: `null`.
+</ParamField>
+
+<ParamField path="health_check_grace_period_seconds" type="number">
+  Seconds to ignore failing load balancer health checks on new tasks. Default: `null`.
+</ParamField>
+
+<ParamField path="propagate_tags" type="string">
+  Propagate tags from `SERVICE` or `TASK_DEFINITION`. Default: `null`.
+</ParamField>
+
+<ParamField path="wait_for_steady_state" type="bool">
+  Wait for the service to reach steady state before completing. Default: `null`.
+</ParamField>
+
+<ParamField path="sigint_rollback" type="bool">
+  Enable graceful termination using SIGINT signals (requires `wait_for_steady_state = true`). Default: `null`.
+</ParamField>
+
+<ParamField path="triggers" type="map(string)">
+  Map of values that trigger in-place redeployments when changed. Useful with `timestamp()`. Default: `null`.
+</ParamField>
+
+<ParamField path="timeouts" type="object">
+  Create, update, and delete timeout configurations.
+  <Expandable title="properties">
+    <ResponseField name="create" type="string">Creation timeout (e.g., `"10m"`).</ResponseField>
+    <ResponseField name="update" type="string">Update timeout.</ResponseField>
+    <ResponseField name="delete" type="string">Deletion timeout.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="service_tags" type="map(string)">
+  Additional tags for the service. Default: `{}`.
+</ParamField>
+
+## Deployment
+
+<ParamField path="deployment_controller" type="object">
+  Deployment controller type.
+  <Expandable title="properties">
+    <ResponseField name="type" type="string">`ECS` (rolling), `CODE_DEPLOY` (blue/green), or `EXTERNAL`.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="deployment_circuit_breaker" type="object">
+  Deployment circuit breaker configuration.
+  <Expandable title="properties">
+    <ResponseField name="enable" type="bool" required>Enable the circuit breaker.</ResponseField>
+    <ResponseField name="rollback" type="bool" required>Roll back on failure.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="deployment_configuration" type="object">
+  Advanced deployment configuration (rolling, canary, linear strategies).
+  <Expandable title="properties">
+    <ResponseField name="strategy" type="string">`ROLLING_UPDATE`, `CANARY`, or `LINEAR`.</ResponseField>
+    <ResponseField name="bake_time_in_minutes" type="string">Wait time after deployment completes.</ResponseField>
+    <ResponseField name="canary_configuration" type="object">Canary percent and bake time.</ResponseField>
+    <ResponseField name="linear_configuration" type="object">Step percent and step bake time.</ResponseField>
+    <ResponseField name="lifecycle_hook" type="map(object)">Lifecycle hook configuration.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="deployment_maximum_percent" type="number">
+  Upper limit of running tasks during deployment (as % of desired count). Default: `200`.
+</ParamField>
+
+<ParamField path="deployment_minimum_healthy_percent" type="number">
+  Lower limit of healthy tasks during deployment (as % of desired count). Default: `66`.
+</ParamField>
+
+<ParamField path="alarms" type="object">
+  CloudWatch alarms configuration for deployment monitoring.
+  <Expandable title="properties">
+    <ResponseField name="alarm_names" type="list(string)" required>CloudWatch alarm names.</ResponseField>
+    <ResponseField name="enable" type="bool">Enable alarms. Default: `true`.</ResponseField>
+    <ResponseField name="rollback" type="bool">Roll back on alarm. Default: `true`.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="capacity_provider_strategy" type="map(object)">
+  Capacity provider strategy overrides for the service.
+  <Expandable title="properties">
+    <ResponseField name="capacity_provider" type="string" required>Capacity provider name.</ResponseField>
+    <ResponseField name="base" type="number">Minimum tasks on this provider.</ResponseField>
+    <ResponseField name="weight" type="number">Relative weight.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="placement_constraints" type="map(object)">
+  Task placement constraints (up to 10). Default: `null`.
+</ParamField>
+
+<ParamField path="ordered_placement_strategy" type="list(object)">
+  Ordered task placement strategies. Default: `null`.
+</ParamField>
+
+## Load Balancer
+
+<ParamField path="load_balancer" type="map(object)">
+  Load balancer configuration.
+  <Expandable title="properties">
+    <ResponseField name="container_name" type="string" required>Name of the container to route traffic to.</ResponseField>
+    <ResponseField name="container_port" type="number" required>Port on the container.</ResponseField>
+    <ResponseField name="target_group_arn" type="string">ALB/NLB target group ARN.</ResponseField>
+    <ResponseField name="elb_name" type="string">Classic ELB name.</ResponseField>
+    <ResponseField name="advanced_configuration" type="object">Blue/green ALB configuration with alternate target group.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+## VPC Lattice
+
+<ParamField path="vpc_lattice_configurations" type="object">
+  VPC Lattice configuration for cross-account service connectivity.
+  <Expandable title="properties">
+    <ResponseField name="role_arn" type="string" required>IAM role ARN.</ResponseField>
+    <ResponseField name="target_group_arn" type="string" required>VPC Lattice target group ARN.</ResponseField>
+    <ResponseField name="port_name" type="string" required>Port mapping name.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+## Service Connect
+
+<ParamField path="service_connect_configuration" type="object">
+  ECS Service Connect configuration for service discovery.
+  <Expandable title="properties">
+    <ResponseField name="enabled" type="bool">Enable Service Connect. Default: `true`.</ResponseField>
+    <ResponseField name="namespace" type="string">Cloud Map namespace ARN or name.</ResponseField>
+    <ResponseField name="service" type="list(object)">Service Connect endpoints to expose.</ResponseField>
+    <ResponseField name="log_configuration" type="object">Log driver for Service Connect proxy.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="service_registries" type="object">
+  Service discovery registries (Cloud Map).
+  <Expandable title="properties">
+    <ResponseField name="registry_arn" type="string" required>Cloud Map service registry ARN.</ResponseField>
+    <ResponseField name="port" type="number">Port for SRV records.</ResponseField>
+    <ResponseField name="container_name" type="string">Container name for A/AAAA records.</ResponseField>
+    <ResponseField name="container_port" type="number">Container port for SRV records.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+## Task Definition
+
+<ParamField path="cpu" type="number">
+  CPU units for the task (required for FARGATE). Default: `1024`.
+</ParamField>
+
+<ParamField path="memory" type="number">
+  Memory in MiB for the task (required for FARGATE). Default: `2048`.
+</ParamField>
+
+<ParamField path="family" type="string">
+  Unique name for the task definition family. Default: `null` (uses service name).
+</ParamField>
+
+<ParamField path="network_mode" type="string">
+  Docker networking mode: `none`, `bridge`, `awsvpc`, or `host`. Default: `"awsvpc"`.
+</ParamField>
+
+<ParamField path="requires_compatibilities" type="list(string)">
+  Launch types required: `EC2`, `FARGATE`, `EXTERNAL`, `MANAGED_INSTANCES`. Default: `["FARGATE"]`.
+</ParamField>
+
+<ParamField path="runtime_platform" type="object">
+  CPU architecture and OS family.
+  <Expandable title="properties">
+    <ResponseField name="cpu_architecture" type="string">Default: `"X86_64"`. Also supports `ARM64`.</ResponseField>
+    <ResponseField name="operating_system_family" type="string">Default: `"LINUX"`. Also supports `WINDOWS_SERVER_*`.</ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="task_definition_arn" type="string">
+  Existing task definition ARN. Required when `create_task_definition = false`. Default: `null`.
+</ParamField>
+
+<ParamField path="task_definition_placement_constraints" type="map(object)">
+  Task-level placement constraints (up to 10). Default: `null`.
+</ParamField>
+
+<ParamField path="track_latest" type="bool">
+  Track the latest ACTIVE task definition revision on AWS. Default: `true`.
+</ParamField>
+
+<ParamField path="skip_destroy" type="bool">
+  Don't delete the task definition when the service is deleted. Default: `null`.
+</ParamField>
+
+<ParamField path="ipc_mode" type="string">
+  IPC namespace: `host`, `task`, or `none`. Default: `null`.
+</ParamField>
+
+<ParamField path="pid_mode" type="string">
+  PID namespace: `host` or `task`. Default: `null`.
+</ParamField>
+
+<ParamField path="proxy_configuration" type="object">
+  App Mesh proxy configuration. Default: `null`.
+</ParamField>
+
+<ParamField path="ephemeral_storage" type="object">
+  Additional ephemeral storage beyond default (Fargate only).
+  <Expandable title="properties">
+    <ResponseField name="size_in_gib" type="number" required>Storage size (21–200 GiB).</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="volume" type="map(object)">
+  Volume configurations for the task (EFS, Docker, FSx, host bind mounts). Default: `null`.
+</ParamField>
+
+<ParamField path="volume_configuration" type="object">
+  EBS volume configuration for volumes attached at launch time. Default: `null`.
+</ParamField>
+
+<ParamField path="task_tags" type="map(string)">
+  Additional tags for the task definition/set. Default: `{}`.
+</ParamField>
+
+## Container Definitions
+
+<ParamField path="container_definitions" type="map(object)">
+  Map of container definitions. Each key is the container name. Supports all [ECS container definition parameters](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_ContainerDefinition.html).
+
+  Key module-specific additions:
+  - `enable_cloudwatch_logging` (bool) — creates a CloudWatch log group. Default: `true`
+  - `cloudwatch_log_group_name` — custom log group name
+  - `cloudwatch_log_group_retention_in_days` — log retention days
+  - `create_cloudwatch_log_group` — whether the module manages the log group
+
+  Default: `{}`.
+</ParamField>
+
+## Task Set
+
+<ParamField path="external_id" type="string">
+  External ID associated with the task set. Default: `null`.
+</ParamField>
+
+<ParamField path="scale" type="object">
+  Desired percentage of tasks to run in the task set (always ignored after creation). Default: `null`.
+</ParamField>
+
+<ParamField path="wait_until_stable" type="bool">
+  Wait until the task set reaches `STEADY_STATE`. Default: `null`.
+</ParamField>
+
+## Autoscaling
+
+<ParamField path="enable_autoscaling" type="bool">
+  Enable autoscaling for the service. Default: `true`.
+</ParamField>
+
+<ParamField path="autoscaling_min_capacity" type="number">
+  Minimum number of tasks. Default: `1`.
+</ParamField>
+
+<ParamField path="autoscaling_max_capacity" type="number">
+  Maximum number of tasks. Default: `10`.
+</ParamField>
+
+<ParamField path="autoscaling_policies" type="map(object)">
+  Map of autoscaling policies. Supports `TargetTrackingScaling` and `StepScaling` policy types. Default includes CPU and Memory target tracking policies.
+</ParamField>
+
+<ParamField path="autoscaling_scheduled_actions" type="map(object)">
+  Map of scheduled scaling actions.
+  <Expandable title="properties">
+    <ResponseField name="min_capacity" type="number" required>Minimum capacity at schedule time.</ResponseField>
+    <ResponseField name="max_capacity" type="number" required>Maximum capacity at schedule time.</ResponseField>
+    <ResponseField name="schedule" type="string" required>Schedule expression (cron/rate/at).</ResponseField>
+    <ResponseField name="start_time" type="string">Schedule start time (RFC3339).</ResponseField>
+    <ResponseField name="end_time" type="string">Schedule end time (RFC3339).</ResponseField>
+    <ResponseField name="timezone" type="string">Timezone for the schedule.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="autoscaling_suspended_state" type="object">
+  Suspend scaling activities.
+  <Expandable title="properties">
+    <ResponseField name="dynamic_scaling_in_suspended" type="bool">Default: `false`.</ResponseField>
+    <ResponseField name="dynamic_scaling_out_suspended" type="bool">Default: `false`.</ResponseField>
+    <ResponseField name="scheduled_scaling_suspended" type="bool">Default: `false`.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+## Networking
+
+<ParamField path="subnet_ids" type="list(string)">
+  Subnets to associate with the task or service. Default: `[]`.
+</ParamField>
+
+<ParamField path="assign_public_ip" type="bool">
+  Assign a public IP to the task ENI (Fargate only). Default: `false`.
+</ParamField>
+
+<ParamField path="security_group_ids" type="list(string)">
+  Additional security groups to associate with the task. Default: `[]`.
+</ParamField>
+
+<ParamField path="security_group_name" type="string">
+  Security group name. Default: `null`.
+</ParamField>
+
+<ParamField path="security_group_use_name_prefix" type="bool">
+  Use security group name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="security_group_description" type="string">
+  Security group description. Default: `null`.
+</ParamField>
+
+<ParamField path="security_group_ingress_rules" type="map(object)">
+  Ingress rules for the service security group. Default: `{}`.
+</ParamField>
+
+<ParamField path="security_group_egress_rules" type="map(object)">
+  Egress rules for the service security group. Default: `{}`.
+</ParamField>
+
+<ParamField path="security_group_tags" type="map(string)">
+  Additional security group tags. Default: `{}`.
+</ParamField>
+
+<ParamField path="vpc_id" type="string">
+  VPC ID for the service. Derived from subnets if not provided. Default: `null`.
+</ParamField>
+
+## IAM — Service Role
+
+<ParamField path="iam_role_arn" type="string">
+  Existing service IAM role ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="iam_role_name" type="string">
+  Service IAM role name. Default: `null`.
+</ParamField>
+
+<ParamField path="iam_role_use_name_prefix" type="bool">
+  Use role name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="iam_role_description" type="string">
+  Role description. Default: `null`.
+</ParamField>
+
+<ParamField path="iam_role_permissions_boundary" type="string">
+  Permissions boundary ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="iam_role_statements" type="list(object)">
+  Custom IAM statements for the service role. Default: `null`.
+</ParamField>
+
+<ParamField path="iam_role_tags" type="map(string)">
+  Additional tags. Default: `{}`.
+</ParamField>
+
+## IAM — Task Execution Role
+
+<ParamField path="task_exec_iam_role_arn" type="string">
+  Existing task execution IAM role ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_name" type="string">
+  Task execution IAM role name. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_use_name_prefix" type="bool">
+  Use name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_description" type="string">
+  Role description. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_permissions_boundary" type="string">
+  Permissions boundary ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_policies" type="map(string)">
+  Policy ARNs to attach. Default: `{}`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_tags" type="map(string)">
+  Additional tags. Default: `{}`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_max_session_duration" type="number">
+  Maximum session duration in seconds. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_policy_path" type="string">
+  Path for the task execution IAM policy. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_secret_arns" type="list(string)">
+  Secrets Manager ARNs the execution role can read. Default: `[]`.
+</ParamField>
+
+<ParamField path="task_exec_ssm_param_arns" type="list(string)">
+  SSM parameter ARNs the execution role can read. Default: `[]`.
+</ParamField>
+
+<ParamField path="task_exec_iam_statements" type="list(object)">
+  Custom IAM statements for the execution role. Default: `null`.
+</ParamField>
+
+## IAM — Tasks Role (Runtime)
+
+<ParamField path="tasks_iam_role_arn" type="string">
+  Existing tasks IAM role ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_name" type="string">
+  Tasks IAM role name. Default: `null`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_use_name_prefix" type="bool">
+  Use name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_description" type="string">
+  Role description. Default: `null`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_permissions_boundary" type="string">
+  Permissions boundary ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_policies" type="map(string)">
+  Additional policy ARNs to attach. Default: `{}`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_statements" type="list(object)">
+  Custom IAM statements for the tasks role. Default: `null`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_tags" type="map(string)">
+  Additional tags. Default: `{}`.
+</ParamField>
+
+<ParamField path="tasks_iam_role_max_session_duration" type="number">
+  Maximum session duration in seconds. Default: `null`.
+</ParamField>
+
+## IAM — Infrastructure Role
+
+<ParamField path="create_infrastructure_iam_role" type="bool">
+  Create the infrastructure IAM role. Default: `true`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_arn" type="string">
+  Existing infrastructure IAM role ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_name" type="string">
+  Infrastructure IAM role name. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_use_name_prefix" type="bool">
+  Use name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_description" type="string">
+  Role description. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_permissions_boundary" type="string">
+  Permissions boundary ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_tags" type="map(string)">
+  Additional tags. Default: `{}`.
+</ParamField>
+
+## Misc
+
+<ParamField path="region" type="string">
+  AWS region. Defaults to provider region. Default: `null`.
+</ParamField>
+
+<ParamField path="tags" type="map(string)">
+  Tags for all resources. Default: `{}`.
+</ParamField>
+
+<ParamField path="disable_v7_default_name_description" type="bool">
+  **Deprecated** — will be removed in v8.0. Disables v7.0 name/description postfixes. Default: `false`.
+</ParamField>

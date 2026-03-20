@@ -1,0 +1,350 @@
+---
+title: "Upgrading to v6.0"
+description: "Migration guide for upgrading to version 6"
+---
+
+v6.0 upgrades the minimum Terraform and AWS provider requirements and introduces several breaking API changes: container definition variables are renamed from `snake_case` to `camelCase`, security group rule variables are split, permissive default IAM permissions are removed, and task role inline policies become standalone IAM policies.
+
+## What changed
+
+- Minimum Terraform version raised to **v1.5.7**
+- Minimum AWS provider version raised to **v6.0.0**
+- Container definition variable names changed from `snake_case` to `camelCase` to match the AWS API
+- `security_group_rules` split into `security_group_ingress_rules` and `security_group_egress_rules`
+- Default permissive IAM permissions for SSM Parameter Store and Secrets Manager ARNs removed
+- Task definition version tracking "hack" removed — use `track_latest` instead
+- Inline task role policy replaced with a standalone `aws_iam_policy` resource
+- `container_definition_defaults` variable removed
+- Default `user` in `container-definition` changed from `"0"` to `null`
+- `cluster_settings` renamed to `cluster_setting`; cluster sub-module variables also renamed
+
+## Breaking changes
+
+<Warning>
+All container definition variables have been renamed from `snake_case` to `camelCase`. This affects every `container_definitions` block in your service module configuration. See the full rename table below.
+</Warning>
+
+<Warning>
+`security_group_rules` has been split into `security_group_ingress_rules` and `security_group_egress_rules`. The underlying resources have also changed from `aws_security_group_rule` to `aws_vpc_security_group_ingress_rule` / `aws_vpc_security_group_egress_rule`, which means state cannot be moved — existing rules must be removed and re-imported.
+</Warning>
+
+<Warning>
+Default permissive permissions for SSM parameter ARNs and Secrets Manager secret ARNs have been removed. You must now explicitly define the IAM permissions your tasks require.
+</Warning>
+
+<Warning>
+The inline `aws_iam_role_policy` for the tasks role has been replaced with a standalone `aws_iam_policy`. Inline policies cannot be moved or imported into a standalone policy — the policy will be re-created.
+</Warning>
+
+## Variable and output changes
+
+### Removed variables
+
+- `default_capacity_provider_use_fargate`
+- `fargate_capacity_providers` (root and cluster sub-module)
+- `container_definition_defaults`
+- `service` sub-module: `inference_accelerator`
+
+### Renamed variables
+
+#### Root module / cluster sub-module
+
+| Before | After |
+|--------|-------|
+| `cluster_settings` | `cluster_setting` |
+| `cluster_configuration` | `configuration` (cluster sub-module) |
+| `cluster_settings` | `setting` (cluster sub-module) |
+| `cluster_service_connect_defaults` | `service_connect_defaults` (cluster sub-module) |
+
+#### Container definition sub-module
+
+| Before | After |
+|--------|-------|
+| `dependencies` | `dependsOn` |
+| `disable_networking` | `disableNetworking` |
+| `dns_search_domains` | `dnsSearchDomains` |
+| `dns_servers` | `dnsServers` |
+| `docker_labels` | `dockerLabels` |
+| `docker_security_options` | `dockerSecurityOptions` |
+| `environment_files` | `environmentFiles` |
+| `extra_hosts` | `extraHosts` |
+| `firelens_configuration` | `firelensConfiguration` |
+| `health_check` | `healthCheck` |
+| `linux_parameters` | `linuxParameters` |
+| `log_configuration` | `logConfiguration` |
+| `memory_reservation` | `memoryReservation` |
+| `mount_points` | `mountPoints` |
+| `port_mappings` | `portMappings` |
+| `psuedo_terminal` | `pseudoTerminal` |
+| `readonly_root_filesystem` | `readonlyRootFilesystem` |
+| `repository_credentials` | `repositoryCredentials` |
+| `start_timeout` | `startTimeout` |
+| `system_controls` | `systemControls` |
+| `volumes_from` | `volumesFrom` |
+| `working_directory` | `workingDirectory` |
+
+### Added variables
+
+- `cloudwatch_log_group_class`
+- `default_capacity_provider_strategy` — replaces `fargate_capacity_providers` and `default_capacity_provider_use_fargate`
+- Container definition: `log_group_class`, `restartPolicy` (defaults to `enabled = true`), `versionConsistency`
+- Service sub-module: `availability_zone_rebalancing`, `volume_configuration`, `vpc_lattice_configurations`, `enable_fault_injection`, `track_latest`, `create_infrastructure_iam_role`, `infrastructure_iam_role_arn`, `infrastructure_iam_role_name`, and related IAM role variables
+
+### Removed outputs
+
+- Service sub-module: `task_definition_family_revision`
+
+### Added outputs
+
+- Service sub-module: `infrastructure_iam_role_arn`, `infrastructure_iam_role_name`
+
+## Migration guide
+
+<Steps>
+  <Step title="Update the module version">
+    Change the version constraint to `~> 6.0`.
+
+    ```hcl
+    module "ecs_cluster" {
+      source  = "terraform-aws-modules/ecs/aws//modules/cluster"
+      version = "~> 6.0"
+    }
+
+    module "ecs_service" {
+      source  = "terraform-aws-modules/ecs/aws//modules/service"
+      version = "~> 6.0"
+    }
+    ```
+  </Step>
+
+  <Step title="Migrate cluster capacity provider configuration">
+    Replace `fargate_capacity_providers` with `default_capacity_provider_strategy`.
+
+    <Tabs>
+      <Tab title="Before (v5.x)">
+        ```hcl
+        module "ecs_cluster" {
+          source  = "terraform-aws-modules/ecs/aws//modules/cluster"
+          version = "~> 5.0"
+
+          fargate_capacity_providers = {
+            FARGATE = {
+              default_capacity_provider_strategy = {
+                weight = 50
+                base   = 20
+              }
+            }
+            FARGATE_SPOT = {
+              default_capacity_provider_strategy = {
+                weight = 50
+              }
+            }
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="After (v6.x)">
+        ```hcl
+        module "ecs_cluster" {
+          source  = "terraform-aws-modules/ecs/aws//modules/cluster"
+          version = "~> 6.0"
+
+          default_capacity_provider_strategy = {
+            FARGATE = {
+              weight = 50
+              base   = 20
+            }
+            FARGATE_SPOT = {
+              weight = 50
+            }
+          }
+        }
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Rename container definition variables to camelCase">
+    Update every key in your `container_definitions` blocks that previously used `snake_case` to use `camelCase`. Use the rename table above as a reference.
+
+    <Tabs>
+      <Tab title="Before (v5.x)">
+        ```hcl
+        container_definitions = {
+          fluent-bit = {
+            firelens_configuration = {
+              type = "fluentbit"
+            }
+            memory_reservation = 50
+          }
+
+          ecsdemo-frontend = {
+            port_mappings = [{
+              name          = ecsdemo-frontend
+              containerPort = 3000
+              hostPort      = 3000
+              protocol      = "tcp"
+            }]
+
+            readonly_root_filesystem = false
+
+            dependencies = [{
+              containerName = "fluent-bit"
+              condition     = "START"
+            }]
+
+            log_configuration = {
+              logDriver = "awsfirelens"
+              options   = { /* ... */ }
+            }
+
+            linux_parameters = {
+              capabilities = {
+                drop = ["NET_RAW"]
+              }
+            }
+
+            volumes_from = [{
+              sourceContainer = "fluent-bit"
+              readOnly        = false
+            }]
+
+            memory_reservation = 100
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="After (v6.x)">
+        ```hcl
+        container_definitions = {
+          fluent-bit = {
+            firelensConfiguration = {
+              type = "fluentbit"
+            }
+            memoryReservation = 50
+          }
+
+          ecsdemo-frontend = {
+            portMappings = [{
+              name          = "ecsdemo-frontend"
+              containerPort = 3000
+              hostPort      = 3000
+              protocol      = "tcp"
+            }]
+
+            readonlyRootFilesystem = false
+
+            dependsOn = [{
+              containerName = "fluent-bit"
+              condition     = "START"
+            }]
+
+            logConfiguration = {
+              logDriver = "awsfirelens"
+              options   = { /* ... */ }
+            }
+
+            linuxParameters = {
+              capabilities = {
+                drop = ["NET_RAW"]
+              }
+            }
+
+            volumesFrom = [{
+              sourceContainer = "fluent-bit"
+              readOnly        = false
+            }]
+
+            memoryReservation = 100
+          }
+        }
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Split security_group_rules into ingress and egress">
+    Replace the single `security_group_rules` map with separate `security_group_ingress_rules` and `security_group_egress_rules` maps. The attribute names have also changed to align with the new resource types.
+
+    <Tabs>
+      <Tab title="Before (v5.x)">
+        ```hcl
+        security_group_rules = {
+          alb_ingress_3000 = {
+            type                     = "ingress"
+            from_port                = 3000
+            description              = "Service port"
+            source_security_group_id = module.alb.security_group_id
+          }
+          egress_all = {
+            type        = "egress"
+            from_port   = 0
+            to_port     = 0
+            protocol    = "-1"
+            cidr_blocks = ["0.0.0.0/0"]
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="After (v6.x)">
+        ```hcl
+        security_group_ingress_rules = {
+          alb_3000 = {
+            description                  = "Service port"
+            from_port                    = 3000
+            referenced_security_group_id = module.alb.security_group_id
+          }
+        }
+        security_group_egress_rules = {
+          all = {
+            ip_protocol = "-1"
+            cidr_ipv4   = "0.0.0.0/0"
+          }
+        }
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Update Terraform state for security group rules">
+    Because the underlying resources changed from `aws_security_group_rule` to `aws_vpc_security_group_ingress_rule` / `aws_vpc_security_group_egress_rule`, state cannot be moved with `terraform state mv`. You must remove the old state entries and import the new resources.
+
+    ```sh
+    # Remove old security group rule state
+    terraform state rm 'module.ecs_service.aws_security_group_rule.this["alb_ingress_3000"]'
+    terraform state rm 'module.ecs_service.aws_security_group_rule.this["egress_all"]'
+
+    # Import into new resource types (replace sg-xxx with your security group ID)
+    terraform state import \
+      'module.ecs_service.aws_vpc_security_group_ingress_rule.this["alb_3000"]' \
+      'sg-xxx'
+
+    terraform state import \
+      'module.ecs_service.aws_vpc_security_group_egress_rule.this["all"]' \
+      'sg-xxx'
+    ```
+
+    <Warning>
+    The inline `aws_iam_role_policy` for the tasks role cannot be moved or imported into the new standalone `aws_iam_policy`. It will be re-created automatically — no manual state changes are needed for the policy, but expect it to be destroyed and recreated during `terraform apply`.
+    </Warning>
+  </Step>
+
+  <Step title="Add explicit IAM permissions for SSM and Secrets Manager">
+    Default permissive IAM permissions for SSM Parameter Store and Secrets Manager have been removed. Add explicit IAM policy statements for any parameters or secrets your tasks access.
+
+    <Note>
+    Review your task definitions for any `secrets` or `environment` entries that reference SSM or Secrets Manager ARNs, and ensure the task execution role has the appropriate permissions granted explicitly.
+    </Note>
+  </Step>
+
+  <Step title="Replace task definition version tracking with track_latest">
+    The workaround for tracking task definition versions updated outside the module has been removed. Use the new `track_latest` variable in the service sub-module to ensure the latest task definition revision is always used.
+
+    ```hcl
+    module "ecs_service" {
+      # ...
+      track_latest = true
+    }
+    ```
+  </Step>
+</Steps>

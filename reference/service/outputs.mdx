@@ -1,0 +1,134 @@
+---
+title: "Service Module Outputs"
+description: "Output values from the ECS service sub-module"
+---
+
+```hcl
+output "service_arn" {
+  value = module.ecs_service.id
+}
+```
+
+## Service
+
+<ResponseField name="id" type="string">
+  ARN that identifies the ECS service.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Name of the ECS service.
+</ResponseField>
+
+<ResponseField name="cluster_arn" type="string">
+  ARN of the ECS cluster the service belongs to.
+</ResponseField>
+
+## Task Definition
+
+<ResponseField name="task_definition_arn" type="string">
+  Full ARN of the task definition (including revision).
+</ResponseField>
+
+<ResponseField name="task_definition_family" type="string">
+  Family name of the task definition.
+</ResponseField>
+
+<ResponseField name="task_definition_revision" type="string">
+  Current revision of the task definition.
+</ResponseField>
+
+## Task Set
+
+<ResponseField name="task_set_arn" type="string">
+  ARN of the task set (when using external deployment controller).
+</ResponseField>
+
+<ResponseField name="task_set_id" type="string">
+  ID of the task set.
+</ResponseField>
+
+<ResponseField name="task_set_stability_status" type="string">
+  Stability status of the task set.
+</ResponseField>
+
+<ResponseField name="task_set_status" type="string">
+  Status of the task set.
+</ResponseField>
+
+## IAM — Service Role
+
+<ResponseField name="iam_role_arn" type="string">
+  ARN of the service IAM role.
+</ResponseField>
+
+<ResponseField name="iam_role_name" type="string">
+  Name of the service IAM role.
+</ResponseField>
+
+<ResponseField name="iam_role_unique_id" type="string">
+  Unique ID of the service IAM role.
+</ResponseField>
+
+## IAM — Task Execution Role
+
+<ResponseField name="task_exec_iam_role_arn" type="string">
+  ARN of the task execution IAM role.
+</ResponseField>
+
+<ResponseField name="task_exec_iam_role_name" type="string">
+  Name of the task execution IAM role.
+</ResponseField>
+
+<ResponseField name="task_exec_iam_role_unique_id" type="string">
+  Unique ID of the task execution IAM role.
+</ResponseField>
+
+## IAM — Tasks Role (Runtime)
+
+<ResponseField name="tasks_iam_role_arn" type="string">
+  ARN of the tasks runtime IAM role.
+</ResponseField>
+
+<ResponseField name="tasks_iam_role_name" type="string">
+  Name of the tasks runtime IAM role.
+</ResponseField>
+
+<ResponseField name="tasks_iam_role_unique_id" type="string">
+  Unique ID of the tasks runtime IAM role.
+</ResponseField>
+
+## IAM — Infrastructure Role
+
+<ResponseField name="infrastructure_iam_role_arn" type="string">
+  ARN of the infrastructure IAM role.
+</ResponseField>
+
+<ResponseField name="infrastructure_iam_role_name" type="string">
+  Name of the infrastructure IAM role.
+</ResponseField>
+
+## Security Group
+
+<ResponseField name="security_group_arn" type="string">
+  ARN of the service security group.
+</ResponseField>
+
+<ResponseField name="security_group_id" type="string">
+  ID of the service security group.
+</ResponseField>
+
+## Autoscaling
+
+<ResponseField name="autoscaling_policies" type="map">
+  Map of autoscaling policies created and their attributes.
+</ResponseField>
+
+<ResponseField name="autoscaling_scheduled_actions" type="map">
+  Map of scheduled scaling actions created and their attributes.
+</ResponseField>
+
+## Container Definitions
+
+<ResponseField name="container_definitions" type="map">
+  Map of container definitions created (from the container-definition sub-module).
+</ResponseField>

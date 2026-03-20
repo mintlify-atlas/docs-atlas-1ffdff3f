@@ -1,122 +1,125 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "AWS ECS Terraform Module",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#594ed8",
+    "light": "#acacf4",
+    "dark": "#040404"
   },
   "favicon": "/favicon.svg",
+  "logo": {
+    "light": "https://media.brand.dev/448fe42e-e2e3-494e-ae00-baff79ebb002.png",
+    "dark": "https://media.brand.dev/e17d026d-572d-467c-9d7d-22530830489c.png"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/terraform-aws-modules/terraform-aws-ecs"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/terraform-aws-modules/terraform-aws-ecs"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Architecture",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "architecture/overview",
+              "architecture/ecs-concepts",
+              "architecture/iam-roles"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Guides",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "guides/fargate",
+              "guides/ec2-autoscaling",
+              "guides/managed-instances",
+              "guides/logging",
+              "guides/blue-green-deployments",
+              "guides/autoscaling"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Upgrade Guides",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "upgrade/v4",
+              "upgrade/v6",
+              "upgrade/v7"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Module Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Root Module",
             "pages": [
-              "api-reference/introduction"
+              "reference/root/inputs",
+              "reference/root/outputs"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Cluster Module",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "reference/cluster/inputs",
+              "reference/cluster/outputs"
+            ]
+          },
+          {
+            "group": "Service Module",
+            "pages": [
+              "reference/service/inputs",
+              "reference/service/outputs"
+            ]
+          },
+          {
+            "group": "Container Definition Module",
+            "pages": [
+              "reference/container-definition/inputs",
+              "reference/container-definition/outputs"
+            ]
+          },
+          {
+            "group": "Express Service Module",
+            "pages": [
+              "reference/express-service/inputs",
+              "reference/express-service/outputs"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Examples",
+        "groups": [
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/complete",
+              "examples/fargate",
+              "examples/ec2-autoscaling",
+              "examples/managed-instances",
+              "examples/container-definition",
+              "examples/express-service"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

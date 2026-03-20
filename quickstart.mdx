@@ -1,80 +1,229 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Deploy an ECS cluster with a Fargate service in a few minutes using the integrated root module."
 ---
 
-## Get started in three steps
+This guide walks you through deploying a working ECS cluster with a Fargate service using the integrated root module. The cluster will run a sample frontend container with Fargate on-demand and Fargate Spot capacity providers.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+- **Terraform >= 1.5.7** installed ([install guide](https://developer.hashicorp.com/terraform/install))
+- **AWS credentials** configured in your environment (`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or an IAM role via instance profile / SSO)
+- **Existing VPC and subnets** — you need subnet IDs to place your ECS tasks
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Warning>
+  Running this configuration creates real AWS resources that incur charges. Run `terraform destroy` when you no longer need the cluster.
+</Warning>
 
-### Step 2: Deploy your changes
+## Steps
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+<Steps>
+  <Step title="Configure the AWS provider">
+    Create a `versions.tf` file to pin the provider versions required by the module:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```hcl
+    terraform {
+      required_version = ">= 1.5.7"
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+      required_providers {
+        aws = {
+          source  = "hashicorp/aws"
+          version = ">= 6.34"
+        }
+      }
+    }
 
-### Step 3: Go live
+    provider "aws" {
+      region = "us-east-1"
+    }
+    ```
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Deploy an ECS cluster with a Fargate service">
+    Create a `main.tf` with the integrated root module. This configuration creates a cluster with Fargate on-demand and Fargate Spot capacity providers, and deploys a service with two containers: a FluentBit sidecar for log forwarding and the application container.
+
+    ```hcl
+    module "ecs" {
+      source = "terraform-aws-modules/ecs/aws"
+
+      cluster_name = "ecs-integrated"
+
+      cluster_configuration = {
+        execute_command_configuration = {
+          logging = "OVERRIDE"
+          log_configuration = {
+            cloud_watch_log_group_name = "/aws/ecs/aws-ec2"
+          }
+        }
+      }
+
+      # Cluster capacity providers
+      cluster_capacity_providers = ["FARGATE", "FARGATE_SPOT"]
+      default_capacity_provider_strategy = {
+        FARGATE = {
+          weight = 50
+          base   = 20
+        }
+        FARGATE_SPOT = {
+          weight = 50
+        }
+      }
+
+      services = {
+        ecsdemo-frontend = {
+          cpu    = 1024
+          memory = 4096
+
+          # Container definition(s)
+          container_definitions = {
+
+            fluent-bit = {
+              cpu       = 512
+              memory    = 1024
+              essential = true
+              image     = "906394416424.dkr.ecr.us-west-2.amazonaws.com/aws-for-fluent-bit:stable"
+              firelensConfiguration = {
+                type = "fluentbit"
+              }
+              memoryReservation = 50
+            }
+
+            ecs-sample = {
+              cpu       = 512
+              memory    = 1024
+              essential = true
+              image     = "public.ecr.aws/aws-containers/ecsdemo-frontend:776fd50"
+              portMappings = [
+                {
+                  name          = "ecs-sample"
+                  containerPort = 80
+                  protocol      = "tcp"
+                }
+              ]
+
+              # Example image used requires access to write to root filesystem
+              readonlyRootFilesystem = false
+
+              dependsOn = [{
+                containerName = "fluent-bit"
+                condition     = "START"
+              }]
+
+              enable_cloudwatch_logging = false
+              logConfiguration = {
+                logDriver = "awsfirelens"
+                options = {
+                  Name                    = "firehose"
+                  region                  = "eu-west-1"
+                  delivery_stream         = "my-stream"
+                  log-driver-buffer-limit = "2097152"
+                }
+              }
+              memoryReservation = 100
+            }
+          }
+
+          service_connect_configuration = {
+            namespace = "example"
+            service = [{
+              client_alias = {
+                port     = 80
+                dns_name = "ecs-sample"
+              }
+              port_name      = "ecs-sample"
+              discovery_name = "ecs-sample"
+            }]
+          }
+
+          load_balancer = {
+            service = {
+              target_group_arn = "arn:aws:elasticloadbalancing:eu-west-1:1234567890:targetgroup/bluegreentarget1/209a844cd01825a4"
+              container_name   = "ecs-sample"
+              container_port   = 80
+            }
+          }
+
+          subnet_ids = ["subnet-abcde012", "subnet-bcde012a", "subnet-fghi345a"]
+
+          security_group_ingress_rules = {
+            alb_3000 = {
+              description                  = "Service port"
+              from_port                    = 80
+              ip_protocol                  = "tcp"
+              referenced_security_group_id = "sg-12345678"
+            }
+          }
+          security_group_egress_rules = {
+            all = {
+              ip_protocol = "-1"
+              cidr_ipv4   = "0.0.0.0/0"
+            }
+          }
+        }
+      }
+
+      tags = {
+        Environment = "Development"
+        Project     = "Example"
+      }
+    }
+    ```
+
+    <Note>
+      Replace `subnet_ids`, `target_group_arn`, and `referenced_security_group_id` with real values from your AWS account before applying.
+    </Note>
+  </Step>
+
+  <Step title="Apply and verify">
+    Initialize and apply the configuration:
+
+    ```bash
+    terraform init
+    terraform plan
+    terraform apply
+    ```
+
+    After the apply completes, verify the cluster and service are running in the AWS console under **ECS > Clusters**, or use the AWS CLI:
+
+    ```bash
+    aws ecs describe-clusters --clusters ecs-integrated
+    aws ecs list-services --cluster ecs-integrated
+    ```
+  </Step>
+</Steps>
+
+## What was created
+
+After a successful apply, you have:
+
+| Resource | Description |
+|----------|-------------|
+| ECS cluster | Named `ecs-integrated` with Fargate and Fargate Spot capacity providers |
+| Capacity provider strategy | 50/50 weight split between FARGATE (with a base of 20) and FARGATE_SPOT |
+| ECS service | `ecsdemo-frontend` service with a task definition and two container definitions |
+| Task definition | Registers the `fluent-bit` and `ecs-sample` container definitions with their CPU/memory allocations |
+| CloudWatch log group | Created by the module for ECS cluster execute command logging |
+| Security group | Created for the service with the ingress/egress rules you specified |
+| Service IAM role | Created automatically because the service uses a load balancer target group |
+| Task execution IAM role | Grants ECS permission to pull images and write logs on behalf of your tasks |
+
+<Tip>
+  The service module always ignores changes to `desired_count` in Terraform to avoid conflicts with application autoscaling. To change the running task count after initial deployment, use the AWS console, CLI, or a separate `null_resource` with a `local-exec` provisioner.
+</Tip>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Fargate guide" icon="cloud" href="/guides/fargate">
+    Learn how to configure Fargate on-demand and Fargate Spot with mixed capacity provider strategies.
+  </Card>
+  <Card title="EC2 Auto Scaling" icon="arrows-up-down" href="/guides/ec2-autoscaling">
+    Attach an EC2 Auto Scaling Group as a capacity provider for full compute control.
+  </Card>
+  <Card title="Logging" icon="scroll" href="/guides/logging">
+    Configure CloudWatch logging, FireLens, and FluentBit sidecars for your containers.
+  </Card>
+  <Card title="Autoscaling" icon="chart-line" href="/guides/autoscaling">
+    Set up target tracking and scheduled scaling policies for your ECS services.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

@@ -1,0 +1,34 @@
+---
+title: "Container Definition Module Outputs"
+description: "Output values from the ECS container definition sub-module"
+---
+
+```hcl
+# Use the container_definition output in a task definition
+resource "aws_ecs_task_definition" "example" {
+  family                = "example"
+  container_definitions = jsonencode([module.ecs_container_definition.container_definition])
+}
+```
+
+<Note>When passing the container definition into a task definition, use `jsonencode([module.ecs_container_definition.container_definition])` rather than the `container_definition_json` output.</Note>
+
+## Container Definition
+
+<ResponseField name="container_definition" type="map">
+  The container definition as a Terraform map. Use `jsonencode([module.name.container_definition])` when passing to a task definition.
+</ResponseField>
+
+<ResponseField name="container_definition_json" type="string">
+  The container definition as a JSON-encoded string. Note: prefer using `jsonencode([module.name.container_definition])` over this output when passing into a task definition.
+</ResponseField>
+
+## CloudWatch Logging
+
+<ResponseField name="cloudwatch_log_group_name" type="string">
+  Name of the CloudWatch log group created for this container.
+</ResponseField>
+
+<ResponseField name="cloudwatch_log_group_arn" type="string">
+  ARN of the CloudWatch log group.
+</ResponseField>

@@ -1,0 +1,82 @@
+---
+title: "Express Service Module Outputs"
+description: "Output values from the ECS Express Service sub-module"
+---
+
+```hcl
+output "service_url" {
+  value = module.ecs_express_service.service_url
+}
+```
+
+## Service
+
+<ResponseField name="service_arn" type="string">
+  ARN of the ECS Express Service.
+</ResponseField>
+
+<ResponseField name="service_revision_arn" type="string">
+  ARN of the current ECS Express Service revision.
+</ResponseField>
+
+<ResponseField name="service_url" type="string">
+  Public URL of the ECS Express Service. Format: `https://{service_name}.ecs.{region}.on.aws/`
+</ResponseField>
+
+<ResponseField name="current_deployment" type="object">
+  Details about the current deployment of the service.
+</ResponseField>
+
+<ResponseField name="ingress_paths" type="list">
+  List of ingress paths associated with the service.
+</ResponseField>
+
+## Security Group
+
+<ResponseField name="security_group_arn" type="string">
+  ARN of the security group.
+</ResponseField>
+
+<ResponseField name="security_group_id" type="string">
+  ID of the security group.
+</ResponseField>
+
+## IAM — Execution Role
+
+<ResponseField name="execution_iam_role_arn" type="string">
+  ARN of the task execution IAM role.
+</ResponseField>
+
+<ResponseField name="execution_iam_role_name" type="string">
+  Name of the task execution IAM role.
+</ResponseField>
+
+## IAM — Infrastructure Role
+
+<ResponseField name="infrastructure_iam_role_arn" type="string">
+  ARN of the infrastructure IAM role.
+</ResponseField>
+
+<ResponseField name="infrastructure_iam_role_name" type="string">
+  Name of the infrastructure IAM role.
+</ResponseField>
+
+## IAM — Task Role
+
+<ResponseField name="task_iam_role_arn" type="string">
+  ARN of the task runtime IAM role.
+</ResponseField>
+
+<ResponseField name="task_iam_role_name" type="string">
+  Name of the task runtime IAM role.
+</ResponseField>
+
+## CloudWatch Log Group
+
+<ResponseField name="cloudwatch_log_group_name" type="string">
+  Name of the CloudWatch log group.
+</ResponseField>
+
+<ResponseField name="cloudwatch_log_group_arn" type="string">
+  ARN of the CloudWatch log group.
+</ResponseField>

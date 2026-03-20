@@ -1,97 +1,135 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "AWS ECS Terraform Module"
+description: "Production-ready Terraform module for creating AWS Elastic Container Service clusters and services with Fargate, EC2 Auto Scaling, and ECS Managed Instances support."
 ---
 
-## Setting up
-
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Deploy your first ECS cluster in minutes with a working example.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+    Understand the module structure, sub-modules, and design decisions.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Module Reference" icon="book" href="/reference/root/inputs">
+    Complete input and output variable reference for all modules.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Examples" icon="code" href="/examples/complete">
+    Real-world example configurations for common deployment patterns.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What is this module?
 
-Everything you need to create world-class documentation.
+The `terraform-aws-modules/terraform-aws-ecs` module provides a set of Terraform resources for creating and managing AWS Elastic Container Service (ECS) infrastructure. It supports all major ECS capacity provider types and handles the complexity of IAM roles, security groups, CloudWatch logging, and autoscaling.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+```hcl
+module "ecs" {
+  source = "terraform-aws-modules/ecs/aws"
 
-## Need inspiration?
+  cluster_name = "my-cluster"
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+  cluster_capacity_providers = ["FARGATE", "FARGATE_SPOT"]
+
+  default_capacity_provider_strategy = {
+    FARGATE = {
+      weight = 50
+      base   = 20
+    }
+    FARGATE_SPOT = {
+      weight = 50
+    }
+  }
+
+  services = {
+    my-service = {
+      cpu    = 1024
+      memory = 2048
+
+      container_definitions = {
+        app = {
+          cpu       = 512
+          memory    = 1024
+          essential = true
+          image     = "public.ecr.aws/aws-containers/ecsdemo-frontend:776fd50"
+          portMappings = [
+            {
+              containerPort = 80
+              protocol      = "tcp"
+            }
+          ]
+        }
+      }
+
+      subnet_ids = ["subnet-abcde012", "subnet-bcde012a"]
+    }
+  }
+
+  tags = {
+    Environment = "production"
+    Terraform   = "true"
+  }
+}
+```
+
+## Available modules
+
+<CardGroup cols={2}>
+  <Card title="Root Module" icon="layer-group" href="/reference/root/inputs">
+    Integrated module that creates both cluster and services together. Best for simple deployments managed as a single unit.
+  </Card>
+  <Card title="Cluster Module" icon="server" href="/reference/cluster/inputs">
+    Standalone cluster sub-module. Create the cluster independently and attach services separately.
+  </Card>
+  <Card title="Service Module" icon="boxes-stacked" href="/reference/service/inputs">
+    Standalone service sub-module. Deploy services onto an existing cluster with full task definition control.
+  </Card>
+  <Card title="Container Definition Module" icon="cube" href="/reference/container-definition/inputs">
+    Building block for container definitions used within task definitions, with CloudWatch log group management.
+  </Card>
+  <Card title="Express Service Module" icon="bolt" href="/reference/express-service/inputs">
+    Simplified service module with opinionated defaults for rapid deployment.
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={3}>
+  <Card title="Fargate Support" icon="cloud">
+    Deploy serverless containers with Fargate on-demand and Fargate Spot capacity providers.
+  </Card>
+  <Card title="EC2 Auto Scaling" icon="arrows-up-down">
+    Attach EC2 Auto Scaling Groups as capacity providers for full control over compute.
+  </Card>
+  <Card title="Managed Instances" icon="circle-nodes">
+    Use ECS Managed Instances for simplified fleet management without managing ASGs.
+  </Card>
+  <Card title="Auto Scaling" icon="chart-line">
+    Target tracking and scheduled scaling policies built in by default.
+  </Card>
+  <Card title="IAM Management" icon="shield-halved">
+    Task execution, task runtime, and service IAM roles automatically created and configured.
+  </Card>
+  <Card title="Service Connect" icon="network-wired">
+    Native ECS Service Connect and AWS Cloud Map service discovery support.
+  </Card>
+  <Card title="Blue/Green Deploys" icon="code-branch">
+    CodeDeploy blue/green deployment integration with load balancer traffic shifting.
+  </Card>
+  <Card title="FireLens Logging" icon="scroll">
+    Integrated CloudWatch and FireLens log forwarding configuration.
+  </Card>
+  <Card title="Security Groups" icon="lock">
+    Automatic security group creation and management for services and instances.
+  </Card>
+</CardGroup>
+
+## Requirements
+
+| Requirement | Version |
+|-------------|---------|
+| Terraform   | `>= 1.5.7` |
+| AWS Provider | `>= 6.34` |
+
+## License
+
+Apache 2.0 — maintained by [Anton Babenko](https://github.com/antonbabenko) and [contributors](https://github.com/terraform-aws-modules/terraform-aws-ecs/graphs/contributors).

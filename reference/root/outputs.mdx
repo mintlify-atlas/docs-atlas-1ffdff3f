@@ -1,0 +1,106 @@
+---
+title: "Root Module Outputs"
+description: "Output values from the integrated AWS ECS root module"
+---
+
+After applying the root module, these outputs are available:
+
+```hcl
+output "cluster_arn" {
+  value = module.ecs.cluster_arn
+}
+```
+
+## Cluster Outputs
+
+<ResponseField name="cluster_arn" type="string">
+  ARN that identifies the ECS cluster.
+</ResponseField>
+
+<ResponseField name="cluster_id" type="string">
+  ID that identifies the ECS cluster.
+</ResponseField>
+
+<ResponseField name="cluster_name" type="string">
+  Name that identifies the ECS cluster.
+</ResponseField>
+
+<ResponseField name="cluster_capacity_providers" type="map">
+  Map of cluster capacity providers attributes.
+</ResponseField>
+
+## Capacity Providers
+
+<ResponseField name="capacity_providers" type="map">
+  Map of autoscaling capacity providers created and their attributes.
+</ResponseField>
+
+## Services
+
+<ResponseField name="services" type="map">
+  Map of services created and their attributes. Each key corresponds to a service name provided in `var.services`. The value contains all service-level outputs including ARN, name, task definition ARN, and IAM role details.
+</ResponseField>
+
+## CloudWatch Logging
+
+<ResponseField name="cloudwatch_log_group_name" type="string">
+  Name of the CloudWatch log group created for the cluster.
+</ResponseField>
+
+<ResponseField name="cloudwatch_log_group_arn" type="string">
+  ARN of the CloudWatch log group created for the cluster.
+</ResponseField>
+
+## IAM — Infrastructure Role
+
+<ResponseField name="infrastructure_iam_role_arn" type="string">
+  ARN of the infrastructure IAM role.
+</ResponseField>
+
+<ResponseField name="infrastructure_iam_role_name" type="string">
+  Name of the infrastructure IAM role.
+</ResponseField>
+
+<ResponseField name="infrastructure_iam_role_unique_id" type="string">
+  Stable and unique string identifying the infrastructure IAM role.
+</ResponseField>
+
+## IAM — Task Execution Role
+
+<ResponseField name="task_exec_iam_role_arn" type="string">
+  ARN of the task execution IAM role (cluster-level, when `create_task_exec_iam_role = true`).
+</ResponseField>
+
+<ResponseField name="task_exec_iam_role_name" type="string">
+  Name of the task execution IAM role.
+</ResponseField>
+
+<ResponseField name="task_exec_iam_role_unique_id" type="string">
+  Stable and unique string identifying the task execution IAM role.
+</ResponseField>
+
+## IAM — Node Role (Managed Instances)
+
+<ResponseField name="node_iam_instance_profile_arn" type="string">
+  ARN of the IAM instance profile for ECS Managed Instances nodes.
+</ResponseField>
+
+<ResponseField name="node_iam_instance_profile_id" type="string">
+  ID of the IAM instance profile.
+</ResponseField>
+
+<ResponseField name="node_iam_instance_profile_unique" type="string">
+  Stable and unique string identifying the IAM instance profile.
+</ResponseField>
+
+<ResponseField name="node_iam_role_arn" type="string">
+  ARN of the node IAM role.
+</ResponseField>
+
+<ResponseField name="node_iam_role_name" type="string">
+  Name of the node IAM role.
+</ResponseField>
+
+<ResponseField name="node_iam_role_unique_id" type="string">
+  Stable and unique string identifying the node IAM role.
+</ResponseField>

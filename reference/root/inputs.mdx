@@ -1,0 +1,327 @@
+---
+title: "Root Module Inputs"
+description: "Complete input variable reference for the integrated AWS ECS root module"
+---
+
+The root module creates both an ECS cluster and one or more services together. Use this when you want to manage the cluster and its services as a single Terraform unit.
+
+```hcl
+module "ecs" {
+  source  = "terraform-aws-modules/ecs/aws"
+  version = "~> 7.0"
+
+  cluster_name = "my-cluster"
+  # ...
+}
+```
+
+## Resource Creation Controls
+
+<ParamField path="create" type="bool">
+  Determines whether resources will be created (affects all resources). Default: `true`.
+</ParamField>
+
+## Cluster Configuration
+
+<ParamField path="cluster_name" type="string">
+  Name of the ECS cluster (up to 255 letters, numbers, hyphens, and underscores). Default: `""`.
+</ParamField>
+
+<ParamField path="cluster_configuration" type="object">
+  The execute command configuration for the cluster.
+
+  <Expandable title="properties">
+    <ResponseField name="execute_command_configuration" type="object">
+      Configuration for ECS Exec.
+      <Expandable title="properties">
+        <ResponseField name="kms_key_id" type="string">Optional KMS key for encrypting exec data.</ResponseField>
+        <ResponseField name="logging" type="string">Logging mode: `DEFAULT`, `OVERRIDE`, or `NONE`. Default: `OVERRIDE`.</ResponseField>
+        <ResponseField name="log_configuration" type="object">CloudWatch/S3 log configuration for exec sessions.</ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="managed_storage_configuration" type="object">
+      KMS key configuration for Fargate ephemeral storage encryption.
+    </ResponseField>
+  </Expandable>
+
+  Default: `{ execute_command_configuration = { log_configuration = { cloud_watch_log_group_name = "placeholder" } } }`
+</ParamField>
+
+<ParamField path="cluster_service_connect_defaults" type="object">
+  Configures a default Service Connect namespace for the cluster.
+  <Expandable title="properties">
+    <ResponseField name="namespace" type="string" required>The ARN or name of the Cloud Map namespace.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="cluster_setting" type="list(object)">
+  List of configuration blocks with cluster settings. Used to enable CloudWatch Container Insights. Default: `[{ name = "containerInsights", value = "enabled" }]`.
+</ParamField>
+
+<ParamField path="cluster_tags" type="map(string)">
+  A map of additional tags to add to the cluster. Default: `{}`.
+</ParamField>
+
+## Capacity Providers
+
+<ParamField path="cluster_capacity_providers" type="list(string)">
+  List of capacity provider names to associate with the ECS cluster. Note: any capacity providers created by this module will be automatically added. Default: `[]`.
+</ParamField>
+
+<ParamField path="default_capacity_provider_strategy" type="map(object)">
+  Map of default capacity provider strategy definitions to use for the cluster.
+  <Expandable title="properties">
+    <ResponseField name="base" type="number">Minimum number of tasks to run on this provider.</ResponseField>
+    <ResponseField name="name" type="string">Provider name. Falls back to map key if not set.</ResponseField>
+    <ResponseField name="weight" type="number">Relative percentage of tasks to run on this provider.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="capacity_providers" type="map(object)">
+  Map of capacity provider definitions to create for the cluster.
+  <Expandable title="properties">
+    <ResponseField name="auto_scaling_group_provider" type="object">EC2 Auto Scaling Group provider configuration.</ResponseField>
+    <ResponseField name="managed_instances_provider" type="object">ECS Managed Instances provider configuration.</ResponseField>
+  </Expandable>
+  Default: `{}`.
+</ParamField>
+
+## Services
+
+<ParamField path="services" type="map(object)">
+  Map of service definitions to create. Each key is the service name. All attributes of the [service module](/reference/service/inputs) are supported within each service object.
+
+  ```hcl
+  services = {
+    my-service = {
+      cpu    = 1024
+      memory = 2048
+      container_definitions = {
+        app = {
+          image = "nginx:latest"
+          portMappings = [{ containerPort = 80 }]
+        }
+      }
+      subnet_ids = ["subnet-abc123"]
+    }
+  }
+  ```
+
+  Default: `{}`.
+</ParamField>
+
+## CloudWatch Logging
+
+<ParamField path="create_cloudwatch_log_group" type="bool">
+  Determines whether a log group is created by this module for cluster logs. Default: `true`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_name" type="string">
+  Custom name of CloudWatch Log Group for ECS cluster. Default: `null`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_retention_in_days" type="number">
+  Number of days to retain log events. Default: `90`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_kms_key_id" type="string">
+  KMS Key ARN for encrypting the log group. Default: `null`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_class" type="string">
+  Log class of the log group. Possible values: `STANDARD` or `INFREQUENT_ACCESS`. Default: `null`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_tags" type="map(string)">
+  Additional tags to add to the log group. Default: `{}`.
+</ParamField>
+
+## IAM — Infrastructure Role
+
+<ParamField path="create_infrastructure_iam_role" type="bool">
+  Determines whether the ECS infrastructure IAM role should be created. Default: `true`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_name" type="string">
+  Name to use on the infrastructure IAM role. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_use_name_prefix" type="bool">
+  Use the role name as a prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_description" type="string">
+  Description of the infrastructure IAM role. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_permissions_boundary" type="string">
+  ARN of the permissions boundary policy. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_source_policy_documents" type="list(string)">
+  IAM policy documents merged into the role policy. Statements must have unique `sid`s. Default: `[]`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_override_policy_documents" type="list(string)">
+  IAM policy documents merged into the role policy. Statements with non-blank `sid`s override matching statements. Default: `[]`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_statements" type="map(object)">
+  Map of IAM policy statements for custom permission usage. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_tags" type="map(string)">
+  Additional tags for the infrastructure IAM role. Default: `{}`.
+</ParamField>
+
+## IAM — Task Execution Role
+
+<ParamField path="create_task_exec_iam_role" type="bool">
+  Determines whether the ECS task execution IAM role should be created at the cluster level. Default: `false`.
+
+  <Note>Set to `true` when you want a single shared task execution role across all services in the cluster. The service module creates its own by default.</Note>
+</ParamField>
+
+<ParamField path="task_exec_iam_role_name" type="string">
+  Name for the task execution IAM role. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_use_name_prefix" type="bool">
+  Use the role name as a prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_description" type="string">
+  Description of the task execution IAM role. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_permissions_boundary" type="string">
+  ARN of the permissions boundary policy. Default: `null`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_policies" type="map(string)">
+  Map of IAM role policy ARNs to attach to the role. Default: `{}`.
+</ParamField>
+
+<ParamField path="task_exec_iam_role_tags" type="map(string)">
+  Additional tags for the task execution IAM role. Default: `{}`.
+</ParamField>
+
+<ParamField path="create_task_exec_policy" type="bool">
+  Determines whether the task execution IAM policy should be created. Includes `AmazonECSTaskExecutionRolePolicy` permissions plus Secrets Manager and SSM access. Default: `true`.
+</ParamField>
+
+<ParamField path="task_exec_secret_arns" type="list(string)">
+  List of SecretsManager secret ARNs the task execution role can read. Default: `[]`.
+</ParamField>
+
+<ParamField path="task_exec_ssm_param_arns" type="list(string)">
+  List of SSM parameter ARNs the task execution role can read. Default: `[]`.
+</ParamField>
+
+<ParamField path="task_exec_iam_statements" type="map(object)">
+  Map of IAM policy statements for custom task execution role permissions. Default: `null`.
+</ParamField>
+
+## IAM — Node Role (Managed Instances)
+
+<ParamField path="create_node_iam_instance_profile" type="bool">
+  Determines whether an IAM instance profile is created. Default: `true`.
+</ParamField>
+
+<ParamField path="node_iam_role_name" type="string">
+  Name for the node IAM role/instance profile. Default: `null`.
+</ParamField>
+
+<ParamField path="node_iam_role_use_name_prefix" type="bool">
+  Use the role name as a prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="node_iam_role_path" type="string">
+  IAM role/instance profile path. Default: `null`.
+</ParamField>
+
+<ParamField path="node_iam_role_description" type="string">
+  Description of the node IAM role. Default: `"ECS Managed Instances node IAM role"`.
+</ParamField>
+
+<ParamField path="node_iam_role_permissions_boundary" type="string">
+  ARN of the permissions boundary policy. Default: `null`.
+</ParamField>
+
+<ParamField path="node_iam_role_additional_policies" type="map(string)">
+  Additional policies to attach to the node IAM role. Default: `{}`.
+</ParamField>
+
+<ParamField path="node_iam_role_source_policy_documents" type="list(string)">
+  IAM policy documents merged into the node role policy. Default: `[]`.
+</ParamField>
+
+<ParamField path="node_iam_role_override_policy_documents" type="list(string)">
+  IAM policy documents that override matching statements. Default: `[]`.
+</ParamField>
+
+<ParamField path="node_iam_role_statements" type="map(object)">
+  Map of IAM policy statements for the node role. Default: `null`.
+</ParamField>
+
+<ParamField path="node_iam_role_tags" type="map(string)">
+  Additional tags for the node IAM role. Default: `{}`.
+</ParamField>
+
+## Security Group
+
+<ParamField path="create_security_group" type="bool">
+  Determines if a security group is created. Default: `true`.
+</ParamField>
+
+<ParamField path="security_group_name" type="string">
+  Name for the security group. Default: `null`.
+</ParamField>
+
+<ParamField path="security_group_use_name_prefix" type="bool">
+  Use the security group name as a prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="security_group_description" type="string">
+  Description of the security group. Default: `null`.
+</ParamField>
+
+<ParamField path="security_group_ingress_rules" type="map(object)">
+  Security group ingress rules. Default: `{}`.
+</ParamField>
+
+<ParamField path="security_group_egress_rules" type="map(object)">
+  Security group egress rules. Default includes allow-all IPv4 and IPv6 egress.
+</ParamField>
+
+<ParamField path="security_group_tags" type="map(string)">
+  Additional tags for the security group. Default: `{}`.
+</ParamField>
+
+<ParamField path="vpc_id" type="string">
+  VPC ID where the security group will be created. Default: `null`.
+</ParamField>
+
+## Misc
+
+<ParamField path="region" type="string">
+  AWS region where resources will be managed. Defaults to the provider region. Default: `null`.
+</ParamField>
+
+<ParamField path="tags" type="map(string)">
+  Map of tags to add to all resources. Default: `{}`.
+</ParamField>
+
+<ParamField path="disable_v7_default_name_description" type="bool">
+  **Deprecated** — will be removed in v8.0. Disables the default postfix added to resource names and descriptions in v7.0. Default: `false`.
+</ParamField>

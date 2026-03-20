@@ -1,0 +1,206 @@
+---
+title: "Architecture overview"
+description: "How the AWS ECS Terraform module is structured, what each sub-module creates, and when to use the root module versus the individual sub-modules."
+---
+
+This module provides a set of composable Terraform sub-modules for provisioning Amazon ECS infrastructure. Understanding how the pieces fit together will help you choose the right module structure for your use case.
+
+## Module structure
+
+<CardGroup cols={2}>
+  <Card title="Root module" icon="cube">
+    Combines the cluster and service sub-modules into a single integrated entrypoint. One `module` block provisions a cluster and any number of services together.
+  </Card>
+  <Card title="Cluster sub-module" icon="server">
+    Creates an ECS cluster, capacity providers, CloudWatch log group, task execution IAM role, and — for ECS Managed Instances — the infrastructure IAM role, node IAM role, and security group.
+  </Card>
+  <Card title="Service sub-module" icon="box">
+    Creates one ECS service, its task definition, container definitions, autoscaling resources, security group, service IAM role, task execution IAM role (optionally), and tasks IAM role.
+  </Card>
+  <Card title="Container definition sub-module" icon="layers">
+    A building block invoked internally by the service sub-module for each container entry. Produces the JSON-encoded container definition and optionally manages the CloudWatch log group.
+  </Card>
+  <Card title="Express service sub-module" icon="zap">
+    Creates an `aws_ecs_express_gateway_service` — a simplified, fully-managed ECS service type with built-in autoscaling. Use this when you want a minimal configuration surface without managing task definitions directly.
+  </Card>
+</CardGroup>
+
+## Construct hierarchy
+
+Amazon ECS resources follow a strict parent-child hierarchy. The module mirrors this hierarchy exactly:
+
+| Level | AWS construct | Module that creates it |
+|---|---|---|
+| 1 | ECS Cluster | `cluster` sub-module |
+| 2 | ECS Service | `service` sub-module |
+| 3 | Task Definition / Task Set | `service` sub-module |
+| 4 | Container Definition (1–10 per task) | `container-definition` sub-module |
+
+- A cluster may contain one or more services.
+- A service manages one task definition or task set (this module assumes one per service).
+- A task wraps one to ten container definitions. Think of a task as a Kubernetes pod and the task definition as a pod spec.
+
+## Root module vs. separate sub-modules
+
+<Tabs>
+  <Tab title="Root module (integrated)">
+    Use the root module when you want to manage the cluster and all of its services in a single Terraform configuration. The root module accepts a `services` map and iterates over it with `for_each`, passing the cluster ARN and the cluster-level task execution role ARN to each service automatically.
+
+    ```hcl
+    module "ecs" {
+      source  = "terraform-aws-modules/ecs/aws"
+      version = "~> 5.0"
+
+      cluster_name = "my-cluster"
+
+      # Cluster-level task execution role shared by all services
+      create_task_exec_iam_role = true
+
+      cluster_capacity_providers = ["FARGATE", "FARGATE_SPOT"]
+      default_capacity_provider_strategy = {
+        fargate = { weight = 1 }
+      }
+
+      services = {
+        api = {
+          cpu    = 512
+          memory = 1024
+
+          container_definitions = {
+            app = {
+              image = "public.ecr.aws/aws-containers/ecsdemo-frontend:776fd50"
+              portMappings = [{ containerPort = 3000 }]
+            }
+          }
+
+          subnet_ids         = ["subnet-abc", "subnet-def"]
+          security_group_ids = []
+        }
+      }
+
+      tags = { Environment = "production" }
+    }
+    ```
+
+    **Best for:** Single-team clusters where one Terraform workspace owns the cluster and all services.
+  </Tab>
+  <Tab title="Separate sub-modules">
+    Use the cluster and service sub-modules separately when different teams or Terraform workspaces manage the cluster and the services independently. You must pass the cluster ARN and optionally the task execution role ARN from the cluster module to each service module.
+
+    ```hcl
+    # --- cluster workspace ---
+    module "cluster" {
+      source  = "terraform-aws-modules/ecs/aws//modules/cluster"
+      version = "~> 5.0"
+
+      name = "shared-cluster"
+
+      cluster_capacity_providers = ["FARGATE"]
+      default_capacity_provider_strategy = {
+        fargate = { weight = 1 }
+      }
+
+      tags = { Team = "platform" }
+    }
+
+    # --- service workspace (per team) ---
+    module "api_service" {
+      source  = "terraform-aws-modules/ecs/aws//modules/service"
+      version = "~> 5.0"
+
+      name        = "api"
+      cluster_arn = "arn:aws:ecs:us-east-1:123456789012:cluster/shared-cluster"
+
+      # Each service creates its own task execution role so that SSM/Secrets
+      # permissions are scoped per service.
+      create_task_exec_iam_role = true
+
+      cpu    = 512
+      memory = 1024
+
+      container_definitions = {
+        app = {
+          image        = "public.ecr.aws/aws-containers/ecsdemo-frontend:776fd50"
+          portMappings = [{ containerPort = 3000 }]
+        }
+      }
+
+      subnet_ids = ["subnet-abc", "subnet-def"]
+    }
+    ```
+
+    **Best for:** Shared clusters where multiple teams each own their own service and need isolated IAM permissions.
+  </Tab>
+</Tabs>
+
+## Capacity provider types
+
+The cluster sub-module supports four capacity provider types. You cannot mix Fargate-based providers with EC2-based providers on the same cluster.
+
+| Type | How compute is provisioned | Key tradeoff |
+|---|---|---|
+| **FARGATE** | AWS manages serverless compute | Predictable pricing; no EC2 management |
+| **FARGATE_SPOT** | Spot capacity for Fargate | Up to 70% cheaper; tasks can be interrupted |
+| **EC2 Auto Scaling Group** | You supply an ASG (e.g., via `terraform-aws-autoscaling`); ECS manages scaling via managed scaling | Full EC2 control; you own the AMI and instance lifecycle |
+| **ECS Managed Instances** | ECS provisions and manages EC2 instances via a fleet API; uses `managed_instances_provider` block | Fully managed EC2 nodes; requires infrastructure and node IAM roles |
+
+<Warning>
+You cannot mix EC2-based capacity providers (Auto Scaling Group or Managed Instances) with Fargate capacity providers on the same ECS cluster.
+</Warning>
+
+## Resources created by each module
+
+<AccordionGroup>
+  <Accordion title="Cluster sub-module">
+    | Resource | Terraform resource type | Condition |
+    |---|---|---|
+    | ECS cluster | `aws_ecs_cluster` | Always |
+    | Cluster capacity providers | `aws_ecs_cluster_capacity_providers` | Always |
+    | EC2 / Managed Instances capacity provider | `aws_ecs_capacity_provider` | When `capacity_providers` is set |
+    | CloudWatch log group | `aws_cloudwatch_log_group` | `create_cloudwatch_log_group = true` |
+    | Task execution IAM role | `aws_iam_role` (`task_exec`) | `create_task_exec_iam_role = true` |
+    | Task execution IAM policy | `aws_iam_policy` (`task_exec`) | `create_task_exec_policy = true` |
+    | Infrastructure IAM role | `aws_iam_role` (`infrastructure`) | Managed Instances enabled |
+    | Infrastructure IAM policy | `aws_iam_policy` (`infrastructure`) | Managed Instances enabled |
+    | Node IAM role | `aws_iam_role` (`node`) | Managed Instances enabled |
+    | Node IAM policy | `aws_iam_policy` (`node`) | Managed Instances enabled |
+    | Node instance profile | `aws_iam_instance_profile` | Managed Instances enabled |
+    | Security group (for managed nodes) | `aws_security_group` | Managed Instances enabled |
+    | Security group rules | `aws_vpc_security_group_ingress_rule` / `aws_vpc_security_group_egress_rule` | Managed Instances enabled |
+  </Accordion>
+  <Accordion title="Service sub-module">
+    | Resource | Terraform resource type | Condition |
+    |---|---|---|
+    | ECS service | `aws_ecs_service` (`this` or `ignore_task_definition`) | `create_service = true` |
+    | ECS task definition | `aws_ecs_task_definition` | `create_task_definition = true` |
+    | ECS task set | `aws_ecs_task_set` | External deployment controller |
+    | Container definitions (via sub-module) | `module.container_definition` | One per entry in `container_definitions` |
+    | Task execution IAM role | `aws_iam_role` (`task_exec`) | `create_task_exec_iam_role = true` |
+    | Task execution IAM policy | `aws_iam_policy` (`task_exec`) | `create_task_exec_policy = true` |
+    | Tasks IAM role | `aws_iam_role` (`tasks`) | `create_tasks_iam_role = true` |
+    | Tasks IAM policy | `aws_iam_policy` (`tasks`) | Statements or ECS Exec enabled |
+    | Service IAM role | `aws_iam_role` (`service`) | Non-`awsvpc` mode with load balancer |
+    | Service IAM policy | `aws_iam_policy` (`service`) | Non-`awsvpc` mode with load balancer |
+    | Autoscaling target | `aws_appautoscaling_target` | `enable_autoscaling = true` |
+    | Autoscaling policies | `aws_appautoscaling_policy` | `enable_autoscaling = true` |
+    | Autoscaling scheduled actions | `aws_appautoscaling_scheduled_action` | When configured |
+    | Security group (for tasks) | `aws_security_group` | `create_security_group = true` |
+    | Security group rules | `aws_vpc_security_group_ingress_rule` / `aws_vpc_security_group_egress_rule` | When configured |
+  </Accordion>
+  <Accordion title="Container definition sub-module">
+    | Resource | Terraform resource type | Condition |
+    |---|---|---|
+    | CloudWatch log group | `aws_cloudwatch_log_group` | `create_cloudwatch_log_group = true` and `enable_cloudwatch_logging = true` |
+
+    The sub-module's primary output is the `container_definition` local — a map that is JSON-encoded by the service sub-module and passed to `aws_ecs_task_definition.container_definitions`.
+  </Accordion>
+  <Accordion title="Express service sub-module">
+    | Resource | Terraform resource type | Condition |
+    |---|---|---|
+    | Express gateway service | `aws_ecs_express_gateway_service` | Always |
+    | Execution IAM role | `aws_iam_role` (`execution`) | `create_execution_iam_role = true` |
+    | Infrastructure IAM role | `aws_iam_role` (`infrastructure`) | `create_infrastructure_iam_role = true` |
+    | Security group | `aws_security_group` | `create_security_group = true` |
+    | Security group rules | `aws_vpc_security_group_ingress_rule` / `aws_vpc_security_group_egress_rule` | When configured |
+  </Accordion>
+</AccordionGroup>

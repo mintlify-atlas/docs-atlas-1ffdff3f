@@ -1,0 +1,312 @@
+---
+title: "Express Service Module Inputs"
+description: "Complete input variable reference for the ECS Express Service sub-module"
+---
+
+The Express Service module creates an ECS Express Gateway Service — a simplified deployment model with opinionated defaults.
+
+```hcl
+module "ecs_express_service" {
+  source  = "terraform-aws-modules/ecs/aws//modules/express-service"
+  version = "~> 7.0"
+
+  name = "my-express-service"
+
+  cpu    = 1024
+  memory = 4096
+
+  network_configuration = {
+    subnets = ["subnet-abcde012", "subnet-bcde012a"]
+  }
+
+  primary_container = {
+    container_port = 3000
+    image          = "public.ecr.aws/aws-containers/ecsdemo-frontend:776fd50"
+  }
+
+  scaling_target = {
+    auto_scaling_metric       = "AVERAGE_CPU"
+    auto_scaling_target_value = "80"
+    max_task_count            = 3
+    min_task_count            = 1
+  }
+
+  vpc_id = module.vpc.vpc_id
+
+  tags = { Environment = "dev" }
+}
+```
+
+## Resource Creation Controls
+
+<ParamField path="create" type="bool">
+  Determines whether resources will be created. Default: `true`.
+</ParamField>
+
+## Service
+
+<ParamField path="cluster" type="string">
+  Name or ARN of the ECS cluster. Defaults to the `default` cluster. Default: `null`.
+</ParamField>
+
+<ParamField path="name" type="string">
+  Name of the service. If not specified, a name is generated. Changing this forces re-creation. Default: `""`.
+</ParamField>
+
+<ParamField path="cpu" type="string">
+  CPU units for the task. Valid values are powers of `2` between `256` and `4096`. Default: `null`.
+</ParamField>
+
+<ParamField path="memory" type="string">
+  Memory in MiB for the task. Valid values are between `512` and `8192`. Default: `null`.
+</ParamField>
+
+<ParamField path="health_check_path" type="string">
+  Path for health check requests. Default: `null` (`/ping`).
+</ParamField>
+
+<ParamField path="network_configuration" type="object">
+  Network configuration for the service revision.
+  <Expandable title="properties">
+    <ResponseField name="subnets" type="list(string)">Subnet IDs for the service.</ResponseField>
+    <ResponseField name="security_groups" type="list(string)">Additional security group IDs. Default: `[]`.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="primary_container" type="object">
+  Primary container configuration for the service revision.
+  <Expandable title="properties">
+    <ResponseField name="image" type="string" required>Container image URI.</ResponseField>
+    <ResponseField name="container_port" type="number">Port the container listens on.</ResponseField>
+    <ResponseField name="command" type="list(string)">Container command override.</ResponseField>
+    <ResponseField name="environment" type="list(object)">Environment variables (`name`, `value`).</ResponseField>
+    <ResponseField name="secret" type="list(object)">Secrets from Secrets Manager/SSM (`name`, `value_from`).</ResponseField>
+    <ResponseField name="aws_logs_configuration" type="object">CloudWatch log group and stream prefix.</ResponseField>
+    <ResponseField name="repository_credentials" type="object">Private registry credentials (`credentials_parameter`).</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="scaling_target" type="object">
+  Auto-scaling configuration for the service revision.
+  <Expandable title="properties">
+    <ResponseField name="auto_scaling_metric" type="string" required>Metric type: `AVERAGE_CPU` or `AVERAGE_MEMORY`.</ResponseField>
+    <ResponseField name="auto_scaling_target_value" type="number" required>Target value for the scaling metric.</ResponseField>
+    <ResponseField name="min_task_count" type="number" required>Minimum task count.</ResponseField>
+    <ResponseField name="max_task_count" type="number" required>Maximum task count.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+## Security Group
+
+<ParamField path="create_security_group" type="bool">
+  Create a security group for the service. Default: `true`.
+</ParamField>
+
+<ParamField path="security_group_name" type="string">
+  Security group name. Default: `null`.
+</ParamField>
+
+<ParamField path="security_group_use_name_prefix" type="bool">
+  Use security group name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="security_group_description" type="string">
+  Security group description. Default: `null`.
+</ParamField>
+
+<ParamField path="security_group_ingress_rules" type="map(object)">
+  Ingress rules for the security group. Default: `{}`.
+</ParamField>
+
+<ParamField path="security_group_egress_rules" type="map(object)">
+  Egress rules for the security group. Default: `{}`.
+</ParamField>
+
+<ParamField path="security_group_tags" type="map(string)">
+  Additional security group tags. Default: `{}`.
+</ParamField>
+
+<ParamField path="vpc_id" type="string">
+  VPC ID for the security group. Default: `null`.
+</ParamField>
+
+## IAM — Execution Role
+
+<ParamField path="create_execution_iam_role" type="bool">
+  Create the task execution IAM role. Default: `true`.
+</ParamField>
+
+<ParamField path="execution_iam_role_arn" type="string">
+  Existing execution IAM role ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="execution_iam_role_name" type="string">
+  Execution IAM role name. Default: `null`.
+</ParamField>
+
+<ParamField path="execution_iam_role_use_name_prefix" type="bool">
+  Use name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="execution_iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="execution_iam_role_description" type="string">
+  Role description. Default: `null`.
+</ParamField>
+
+<ParamField path="execution_iam_role_permissions_boundary" type="string">
+  Permissions boundary ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="execution_iam_role_policies" type="map(string)">
+  Policy ARNs to attach. Default: `{}`.
+</ParamField>
+
+<ParamField path="execution_iam_role_tags" type="map(string)">
+  Additional tags. Default: `{}`.
+</ParamField>
+
+<ParamField path="execution_iam_role_max_session_duration" type="number">
+  Maximum session duration in seconds. Default: `null`.
+</ParamField>
+
+<ParamField path="create_execution_policy" type="bool">
+  Create the execution IAM policy with ECR, CloudWatch, Secrets Manager, and SSM permissions. Default: `true`.
+</ParamField>
+
+<ParamField path="execution_ssm_param_arns" type="list(string)">
+  SSM parameter ARNs the execution role can read. Default: `[]`.
+</ParamField>
+
+<ParamField path="execution_secret_arns" type="list(string)">
+  Secrets Manager ARNs the execution role can read. Default: `[]`.
+</ParamField>
+
+<ParamField path="execution_iam_statements" type="map(object)">
+  Custom IAM statements for the execution role. Default: `null`.
+</ParamField>
+
+<ParamField path="execution_iam_policy_path" type="string">
+  Path for the execution IAM policy. Default: `null`.
+</ParamField>
+
+## IAM — Infrastructure Role
+
+<ParamField path="create_infrastructure_iam_role" type="bool">
+  Create the infrastructure IAM role. Default: `true`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_arn" type="string">
+  Existing infrastructure IAM role ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_name" type="string">
+  Infrastructure IAM role name. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_use_name_prefix" type="bool">
+  Use name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_description" type="string">
+  Role description. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_permissions_boundary" type="string">
+  Permissions boundary ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="infrastructure_iam_role_tags" type="map(string)">
+  Additional tags. Default: `{}`.
+</ParamField>
+
+## IAM — Task Role
+
+<ParamField path="create_task_iam_role" type="bool">
+  Create the task runtime IAM role. Default: `true`.
+</ParamField>
+
+<ParamField path="task_iam_role_arn" type="string">
+  Existing task IAM role ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="task_iam_role_name" type="string">
+  Task IAM role name. Default: `null`.
+</ParamField>
+
+<ParamField path="task_iam_role_use_name_prefix" type="bool">
+  Use name as prefix. Default: `true`.
+</ParamField>
+
+<ParamField path="task_iam_role_path" type="string">
+  IAM role path. Default: `null`.
+</ParamField>
+
+<ParamField path="task_iam_role_description" type="string">
+  Role description. Default: `null`.
+</ParamField>
+
+<ParamField path="task_iam_role_permissions_boundary" type="string">
+  Permissions boundary ARN. Default: `null`.
+</ParamField>
+
+<ParamField path="task_iam_role_policies" type="map(string)">
+  Additional policy ARNs to attach. Default: `{}`.
+</ParamField>
+
+<ParamField path="task_iam_role_statements" type="map(object)">
+  Custom IAM statements for the task role. Default: `null`.
+</ParamField>
+
+<ParamField path="task_iam_role_tags" type="map(string)">
+  Additional tags. Default: `{}`.
+</ParamField>
+
+<ParamField path="task_iam_role_max_session_duration" type="number">
+  Maximum session duration in seconds. Default: `null`.
+</ParamField>
+
+## CloudWatch Log Group
+
+<ParamField path="create_cloudwatch_log_group" type="bool">
+  Create a CloudWatch log group for the service. Default: `true`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_name" type="string">
+  Custom log group name. Default: `null`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_retention_in_days" type="number">
+  Log retention in days. Default: `14`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_kms_key_id" type="string">
+  KMS Key ARN for log encryption. Default: `null`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_class" type="string">
+  Log class: `STANDARD` or `INFREQUENT_ACCESS`. Default: `null`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_tags" type="map(string)">
+  Additional log group tags. Default: `{}`.
+</ParamField>
+
+## Misc
+
+<ParamField path="region" type="string">
+  AWS region. Defaults to provider region. Default: `null`.
+</ParamField>
+
+<ParamField path="tags" type="map(string)">
+  Tags for all resources. Default: `{}`.
+</ParamField>

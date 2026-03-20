@@ -1,0 +1,332 @@
+---
+title: "Container Definition Module Inputs"
+description: "Complete input variable reference for the ECS container definition sub-module"
+---
+
+The container definition sub-module creates a single container definition for use within a task definition. It also manages the associated CloudWatch log group.
+
+```hcl
+module "ecs_container_definition" {
+  source  = "terraform-aws-modules/ecs/aws//modules/container-definition"
+  version = "~> 7.0"
+
+  name      = "my-app"
+  cpu       = 512
+  memory    = 1024
+  essential = true
+  image     = "public.ecr.aws/aws-containers/ecsdemo-frontend:776fd50"
+
+  portMappings = [
+    {
+      name          = "my-app"
+      containerPort = 80
+      protocol      = "tcp"
+    }
+  ]
+
+  tags = { Environment = "dev" }
+}
+```
+
+<Note>This module is used internally by the service module for each container in `container_definitions`. You can also use it standalone to generate container definition JSON.</Note>
+
+## Module Controls
+
+<ParamField path="create_cloudwatch_log_group" type="bool">
+  Create a CloudWatch log group for this container. Default: `true`.
+</ParamField>
+
+## CloudWatch Log Group
+
+<ParamField path="cloudwatch_log_group_name" type="string">
+  Custom log group name. Default: `null` (auto-generated).
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_use_name_prefix" type="bool">
+  Use log group name as prefix. Default: `false`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_retention_in_days" type="number">
+  Log retention in days. Set to `0` to keep logs indefinitely. Default: `14`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_kms_key_id" type="string">
+  KMS Key ARN for log encryption. Default: `null`.
+</ParamField>
+
+<ParamField path="cloudwatch_log_group_class" type="string">
+  Log class: `STANDARD` or `INFREQUENT_ACCESS`. Default: `null`.
+</ParamField>
+
+## Container Definition
+
+<ParamField path="name" type="string">
+  Container name (up to 255 letters, numbers, underscores, hyphens). Default: `null`.
+</ParamField>
+
+<ParamField path="image" type="string">
+  Docker image URI. Supports Docker Hub, ECR, and any registry in `repository-url/image:tag` or `repository-url/image@digest` format. Default: `null`.
+</ParamField>
+
+<ParamField path="cpu" type="number">
+  CPU units to reserve. Optional for Fargate tasks (task-level CPU is required). Default: `null`.
+</ParamField>
+
+<ParamField path="memory" type="number">
+  Hard memory limit in MiB. Container is killed if exceeded. Default: `null`.
+</ParamField>
+
+<ParamField path="memoryReservation" type="number">
+  Soft memory limit in MiB. Docker tries to maintain this but allows burst. Default: `null`.
+</ParamField>
+
+<ParamField path="essential" type="bool">
+  If `true`, all other containers stop when this container fails. Default: `null`.
+</ParamField>
+
+<ParamField path="command" type="list(string)">
+  Command passed to the container (overrides Docker CMD). Default: `null`.
+</ParamField>
+
+<ParamField path="entrypoint" type="list(string)">
+  Entry point (overrides Docker ENTRYPOINT). Default: `null`.
+</ParamField>
+
+<ParamField path="workingDirectory" type="string">
+  Working directory for commands. Default: `null`.
+</ParamField>
+
+<ParamField path="user" type="string">
+  User to run as inside the container. Formats: `user`, `user:group`, `uid`, `uid:gid`. Default: `null`.
+</ParamField>
+
+<ParamField path="environment" type="list(object)">
+  Environment variables as a list of `{ name, value }` objects. Default: `null`.
+</ParamField>
+
+<ParamField path="environmentFiles" type="list(object)">
+  S3 files containing environment variables. Default: `null`.
+</ParamField>
+
+<ParamField path="secrets" type="list(object)">
+  Secrets from Secrets Manager or SSM Parameter Store. Each entry has `name` and `valueFrom`. Default: `null`.
+</ParamField>
+
+<ParamField path="portMappings" type="list(object)">
+  Port mappings for the container.
+  <Expandable title="properties">
+    <ResponseField name="containerPort" type="number">Container port number.</ResponseField>
+    <ResponseField name="hostPort" type="number">Host port (leave blank for awsvpc mode).</ResponseField>
+    <ResponseField name="protocol" type="string">`tcp` or `udp`.</ResponseField>
+    <ResponseField name="name" type="string">Named port for Service Connect.</ResponseField>
+    <ResponseField name="appProtocol" type="string">Application protocol for Service Connect.</ResponseField>
+    <ResponseField name="containerPortRange" type="string">Port range for dynamic host port mapping.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="mountPoints" type="list(object)">
+  Volume mount points.
+  <Expandable title="properties">
+    <ResponseField name="sourceVolume" type="string">Volume name from task definition.</ResponseField>
+    <ResponseField name="containerPath" type="string">Mount path in the container.</ResponseField>
+    <ResponseField name="readOnly" type="bool">Mount as read-only.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="volumesFrom" type="list(object)">
+  Mount volumes from another container. Default: `null`.
+</ParamField>
+
+## Logging
+
+<ParamField path="enable_cloudwatch_logging" type="bool">
+  Configure CloudWatch logging for this container. Set to `false` when using FireLens or other log drivers. Default: `true`.
+</ParamField>
+
+<ParamField path="enable_execute_command" type="bool">
+  Enable ECS Exec for this container. Default: `false`.
+</ParamField>
+
+<ParamField path="logConfiguration" type="object">
+  Custom log configuration (overrides CloudWatch default).
+  <Expandable title="properties">
+    <ResponseField name="logDriver" type="string">Log driver (e.g., `awslogs`, `awsfirelens`, `splunk`).</ResponseField>
+    <ResponseField name="options" type="map(string)">Driver-specific options.</ResponseField>
+    <ResponseField name="secretOptions" type="list(object)">Secrets for the log driver.</ResponseField>
+  </Expandable>
+  Default: `{}`.
+</ParamField>
+
+<ParamField path="firelensConfiguration" type="object">
+  FireLens log router configuration.
+  <Expandable title="properties">
+    <ResponseField name="type" type="string">`fluentd` or `fluentbit`.</ResponseField>
+    <ResponseField name="options" type="map(string)">FireLens router options.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+## Health Check
+
+<ParamField path="healthCheck" type="object">
+  Container health check configuration.
+  <Expandable title="properties">
+    <ResponseField name="command" type="list(string)">Health check command (e.g., `["CMD-SHELL", "curl -f http://localhost/health"]`). Default: `[]`.</ResponseField>
+    <ResponseField name="interval" type="number">Seconds between checks. Default: `30`.</ResponseField>
+    <ResponseField name="timeout" type="number">Seconds to wait for a response. Default: `5`.</ResponseField>
+    <ResponseField name="retries" type="number">Failures before unhealthy. Default: `3`.</ResponseField>
+    <ResponseField name="startPeriod" type="number">Grace period for container startup (seconds).</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+## Restart Policy
+
+<ParamField path="restartPolicy" type="object">
+  Container restart policy.
+  <Expandable title="properties">
+    <ResponseField name="enabled" type="bool">Enable automatic restart. Default: `true`.</ResponseField>
+    <ResponseField name="ignoredExitCodes" type="list(number)">Exit codes that should not trigger restart.</ResponseField>
+    <ResponseField name="restartAttemptPeriod" type="number">Seconds to track restart attempts.</ResponseField>
+  </Expandable>
+  Default: `{ enabled = true }`.
+</ParamField>
+
+## Resource Requirements
+
+<ParamField path="resourceRequirements" type="list(object)">
+  GPU resource requirements. Each entry has `type` (always `GPU`) and `value` (number of GPUs). Default: `null`.
+</ParamField>
+
+## Networking
+
+<ParamField path="hostname" type="string">
+  Container hostname. Default: `null`.
+</ParamField>
+
+<ParamField path="dnsServers" type="list(string)">
+  DNS server IP addresses. Default: `null`.
+</ParamField>
+
+<ParamField path="dnsSearchDomains" type="list(string)">
+  DNS search domains. Default: `null`.
+</ParamField>
+
+<ParamField path="extraHosts" type="list(object)">
+  Additional `/etc/hosts` entries with `hostname` and `ipAddress`. Default: `null`.
+</ParamField>
+
+<ParamField path="links" type="list(string)">
+  Container links (bridge network mode only). Default: `null`.
+</ParamField>
+
+<ParamField path="disableNetworking" type="bool">
+  Disable networking within the container. Default: `null`.
+</ParamField>
+
+## Security
+
+<ParamField path="readonlyRootFilesystem" type="bool">
+  Give container read-only access to root filesystem. Default: `true`.
+</ParamField>
+
+<ParamField path="privileged" type="bool">
+  Give container elevated host privileges (similar to root). Default: `false`.
+</ParamField>
+
+<ParamField path="dockerSecurityOptions" type="list(string)">
+  SELinux/AppArmor labels (not valid for Fargate). Default: `null`.
+</ParamField>
+
+<ParamField path="credentialSpecs" type="list(string)">
+  gMSA credential specs for Windows containers. Default: `null`.
+</ParamField>
+
+<ParamField path="repositoryCredentials" type="object">
+  Private registry credentials from Secrets Manager.
+  <Expandable title="properties">
+    <ResponseField name="credentialsParameter" type="string">Secrets Manager ARN containing registry credentials.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+## Container Behavior
+
+<ParamField path="dependsOn" type="list(object)">
+  Container dependency conditions.
+  <Expandable title="properties">
+    <ResponseField name="containerName" type="string" required>Dependent container name.</ResponseField>
+    <ResponseField name="condition" type="string" required>`START`, `COMPLETE`, `SUCCESS`, or `HEALTHY`.</ResponseField>
+  </Expandable>
+  Default: `null`.
+</ParamField>
+
+<ParamField path="startTimeout" type="number">
+  Seconds to wait before giving up on dependency resolution. Default: `30`.
+</ParamField>
+
+<ParamField path="stopTimeout" type="number">
+  Seconds to wait before forcefully killing the container on stop. Default: `120`.
+</ParamField>
+
+<ParamField path="interactive" type="bool">
+  Allocate stdin/tty (for interactive applications). Default: `false`.
+</ParamField>
+
+<ParamField path="pseudoTerminal" type="bool">
+  Allocate a TTY. Default: `false`.
+</ParamField>
+
+<ParamField path="versionConsistency" type="string">
+  Whether ECS resolves image tags to digests: `enabled` or `disabled`. Default: `"disabled"`.
+</ParamField>
+
+## Linux Parameters
+
+<ParamField path="linuxParameters" type="object">
+  Linux kernel capabilities and configuration.
+  <Expandable title="properties">
+    <ResponseField name="capabilities" type="object">Add/drop Linux capabilities.</ResponseField>
+    <ResponseField name="devices" type="list(object)">Host devices to expose.</ResponseField>
+    <ResponseField name="initProcessEnabled" type="bool">Run an init process as PID 1.</ResponseField>
+    <ResponseField name="maxSwap" type="number">Maximum swap memory in MiB.</ResponseField>
+    <ResponseField name="sharedMemorySize" type="number">/dev/shm size in MiB.</ResponseField>
+    <ResponseField name="swappiness" type="number">Swappiness (0–100).</ResponseField>
+    <ResponseField name="tmpfs" type="list(object)">tmpfs mount configurations.</ResponseField>
+  </Expandable>
+  Default: `{}`.
+</ParamField>
+
+<ParamField path="ulimits" type="list(object)">
+  Container ulimit settings (name, softLimit, hardLimit). Default: `null`.
+</ParamField>
+
+<ParamField path="systemControls" type="list(object)">
+  Namespaced kernel parameters (namespace, value). Default: `null`.
+</ParamField>
+
+## Docker Labels
+
+<ParamField path="dockerLabels" type="map(string)">
+  Key/value labels to add to the container. Default: `null`.
+</ParamField>
+
+## Context
+
+<ParamField path="service" type="string">
+  Service name associated with this container definition. Used in auto-generated CloudWatch log group names. Default: `null`.
+</ParamField>
+
+<ParamField path="operating_system_family" type="string">
+  OS family for the task: `LINUX` or `WINDOWS_SERVER_*`. Default: `"LINUX"`.
+</ParamField>
+
+<ParamField path="region" type="string">
+  AWS region. Defaults to provider region. Default: `null`.
+</ParamField>
+
+<ParamField path="tags" type="map(string)">
+  Tags for all resources. Default: `{}`.
+</ParamField>
