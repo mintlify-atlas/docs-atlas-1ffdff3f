@@ -71,7 +71,7 @@ The module is published on the [Terraform Registry](https://registry.terraform.i
 ```hcl
 module "ecs" {
   source  = "terraform-aws-modules/ecs/aws"
-  version = "~> 5.0"
+  version = "~> 7.0"
 }
 ```
 
@@ -80,12 +80,12 @@ For individual sub-modules, use the double-slash path syntax:
 ```hcl
 module "cluster" {
   source  = "terraform-aws-modules/ecs/aws//modules/cluster"
-  version = "~> 5.0"
+  version = "~> 7.0"
 }
 
 module "service" {
   source  = "terraform-aws-modules/ecs/aws//modules/service"
-  version = "~> 5.0"
+  version = "~> 7.0"
 }
 ```
 

@@ -49,7 +49,7 @@ Amazon ECS resources follow a strict parent-child hierarchy. The module mirrors 
     ```hcl
     module "ecs" {
       source  = "terraform-aws-modules/ecs/aws"
-      version = "~> 5.0"
+      version = "~> 7.0"
 
       cluster_name = "my-cluster"
 
@@ -91,7 +91,7 @@ Amazon ECS resources follow a strict parent-child hierarchy. The module mirrors 
     # --- cluster workspace ---
     module "cluster" {
       source  = "terraform-aws-modules/ecs/aws//modules/cluster"
-      version = "~> 5.0"
+      version = "~> 7.0"
 
       name = "shared-cluster"
 
@@ -106,7 +106,7 @@ Amazon ECS resources follow a strict parent-child hierarchy. The module mirrors 
     # --- service workspace (per team) ---
     module "api_service" {
       source  = "terraform-aws-modules/ecs/aws//modules/service"
-      version = "~> 5.0"
+      version = "~> 7.0"
 
       name        = "api"
       cluster_arn = "arn:aws:ecs:us-east-1:123456789012:cluster/shared-cluster"

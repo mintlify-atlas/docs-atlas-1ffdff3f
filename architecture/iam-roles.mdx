@@ -39,7 +39,7 @@ The task execution role's permissions are **not accessible** to the containers a
     ```hcl
     module "cluster" {
       source  = "terraform-aws-modules/ecs/aws//modules/cluster"
-      version = "~> 5.0"
+      version = "~> 7.0"
 
       name = "my-cluster"
 
@@ -54,7 +54,7 @@ The task execution role's permissions are **not accessible** to the containers a
 
     module "service" {
       source  = "terraform-aws-modules/ecs/aws//modules/service"
-      version = "~> 5.0"
+      version = "~> 7.0"
 
       name        = "api"
       cluster_arn = module.cluster.arn
@@ -73,7 +73,7 @@ The task execution role's permissions are **not accessible** to the containers a
     ```hcl
     module "cluster" {
       source  = "terraform-aws-modules/ecs/aws//modules/cluster"
-      version = "~> 5.0"
+      version = "~> 7.0"
 
       name = "shared-cluster"
 
@@ -83,7 +83,7 @@ The task execution role's permissions are **not accessible** to the containers a
 
     module "team_a_service" {
       source  = "terraform-aws-modules/ecs/aws//modules/service"
-      version = "~> 5.0"
+      version = "~> 7.0"
 
       name        = "team-a-api"
       cluster_arn = module.cluster.arn

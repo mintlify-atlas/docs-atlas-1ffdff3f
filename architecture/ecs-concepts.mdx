@@ -18,7 +18,7 @@ The cluster sub-module creates the `aws_ecs_cluster` and `aws_ecs_cluster_capaci
 ```hcl
 module "cluster" {
   source  = "terraform-aws-modules/ecs/aws//modules/cluster"
-  version = "~> 5.0"
+  version = "~> 7.0"
 
   name = "production"
 
@@ -78,7 +78,7 @@ The service sub-module creates `aws_ecs_task_definition` when `create_task_defin
 ```hcl
 module "service" {
   source  = "terraform-aws-modules/ecs/aws//modules/service"
-  version = "~> 5.0"
+  version = "~> 7.0"
 
   name        = "api"
   cluster_arn = module.cluster.arn
@@ -339,7 +339,7 @@ Use `ignore_task_definition_changes = true` when:
 ```hcl
 module "ecs_service" {
   source  = "terraform-aws-modules/ecs/aws//modules/service"
-  version = "~> 5.0"
+  version = "~> 7.0"
 
   name                           = "api"
   cluster_arn                    = module.cluster.arn
