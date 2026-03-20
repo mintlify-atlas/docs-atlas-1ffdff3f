@@ -1,0 +1,147 @@
+{
+  "projectType": "infrastructure",
+  "projectName": "AWS ECS Terraform Module",
+  "projectDescription": "A Terraform module for creating AWS Elastic Container Service (ECS) clusters and services with support for Fargate, EC2 Auto Scaling, and ECS Managed Instances capacity providers.",
+  "theme": "aspen",
+  "primaryColor": "#594ed8",
+  "lightColor": "#acacf4",
+  "darkColor": "#040404",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/ecs-concepts",
+              "architecture/iam-roles"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/fargate",
+              "guides/ec2-autoscaling",
+              "guides/managed-instances",
+              "guides/logging",
+              "guides/blue-green-deployments",
+              "guides/autoscaling"
+            ]
+          },
+          {
+            "group": "Upgrade Guides",
+            "pages": [
+              "upgrade/v4",
+              "upgrade/v6",
+              "upgrade/v7"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Module Reference",
+        "groups": [
+          {
+            "group": "Root Module",
+            "pages": [
+              "reference/root/inputs",
+              "reference/root/outputs"
+            ]
+          },
+          {
+            "group": "Cluster Module",
+            "pages": [
+              "reference/cluster/inputs",
+              "reference/cluster/outputs"
+            ]
+          },
+          {
+            "group": "Service Module",
+            "pages": [
+              "reference/service/inputs",
+              "reference/service/outputs"
+            ]
+          },
+          {
+            "group": "Container Definition Module",
+            "pages": [
+              "reference/container-definition/inputs",
+              "reference/container-definition/outputs"
+            ]
+          },
+          {
+            "group": "Express Service Module",
+            "pages": [
+              "reference/express-service/inputs",
+              "reference/express-service/outputs"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Examples",
+        "groups": [
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/complete",
+              "examples/fargate",
+              "examples/ec2-autoscaling",
+              "examples/managed-instances",
+              "examples/container-definition",
+              "examples/express-service"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "ECS cluster creation with Fargate (on-demand and Spot) capacity providers",
+    "EC2 Auto Scaling Group capacity provider support",
+    "ECS Managed Instances capacity provider support",
+    "ECS Service with task definition, task set, and container definition",
+    "Application auto scaling for ECS services (target tracking and scheduled)",
+    "Integrated CloudWatch logging and FireLens log forwarding support",
+    "IAM role management for task execution, tasks, and infrastructure",
+    "Security group management for services and managed instances",
+    "Blue/Green deployments via CodeDeploy integration",
+    "Service Connect and service discovery (Cloud Map) support",
+    "Separate sub-modules for cluster, service, container definition, and express service",
+    "Integrated module combining cluster and service creation"
+  ],
+  "publicApiSurface": [
+    "module \"ecs\" { source = \"terraform-aws-modules/ecs/aws\" }",
+    "module \"ecs_cluster\" { source = \"terraform-aws-modules/ecs/aws//modules/cluster\" }",
+    "module \"ecs_service\" { source = \"terraform-aws-modules/ecs/aws//modules/service\" }",
+    "module \"ecs_container_definition\" { source = \"terraform-aws-modules/ecs/aws//modules/container-definition\" }",
+    "module \"ecs_express_service\" { source = \"terraform-aws-modules/ecs/aws//modules/express-service\" }",
+    "var.cluster_name",
+    "var.cluster_configuration",
+    "var.cluster_capacity_providers",
+    "var.default_capacity_provider_strategy",
+    "var.capacity_providers",
+    "var.services",
+    "var.container_definitions",
+    "var.cpu / var.memory",
+    "var.launch_type",
+    "var.subnet_ids / var.vpc_id",
+    "var.security_group_ingress_rules / var.security_group_egress_rules",
+    "var.load_balancer",
+    "var.service_connect_configuration",
+    "var.autoscaling_policies / var.autoscaling_scheduled_actions",
+    "var.ignore_task_definition_changes",
+    "output.cluster_arn / output.cluster_name / output.cluster_id",
+    "output.services",
+    "output.capacity_providers"
+  ]
+}
